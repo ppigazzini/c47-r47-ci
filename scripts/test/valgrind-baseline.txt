@@ -79,13 +79,13 @@
 # Known upstream uninitialised-value read on the matrix editor's column-width
 # pass. getRealMatrixColumnWidths and getComplexMatrixColumnWidths format every
 # element through real34ToDisplayString2, and the entry in this block is a jump
-# there on the value being formatted: display.c:738 is the scan for the first
+# there on the value being formatted: display.c:768 is the scan for the first
 # significant digit. The one reaching path is covMatrixEditorScroll, the
 # testSuite function the mateditscroll_cov reshape cases call.
 #
 # The value is not the matrix the case builds: every element is given, and the
 # column fnAddCol inserts is zeroed (insColAnyMatrix, which insColRealMatrix and
-# insColComplexMatrix call). At upstream 897d3d845 memcheck attributes :738 to a
+# insColComplexMatrix call). At upstream 8e872462c memcheck attributes :768 to a
 # stack allocation in insColAnyMatrix (matrix.c:2677). The editor reads memory
 # no code in the case wrote, so which sites fire, and at which lines, moves with
 # upstream changes to earlier corpus files and to the formatting code, with none
@@ -97,7 +97,7 @@
 # keeps reporting genuinely new sites, and it needs an upstream report and a
 # verdict on whether a displayed digit can change. The keys are file:line, so a
 # new uninitialised read at this line on another path does not gate.
-Conditional jump or move depends on uninitialised value(s) @ display.c:738
+Conditional jump or move depends on uninitialised value(s) @ display.c:768
 
 # Known uninitialised read in the backup hexDump serializer. doFnReset mallocs the
 # global-register and free-region arrays (globalRegister, freeMemoryRegions in
