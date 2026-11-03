@@ -10,7 +10,7 @@ The product source is not in this repository. Clone it first:
 git clone https://gitlab.com/rpncalculators/c43.git
 ```
 
-Audit basis: upstream `b847c5844357165283aac7f1e046d294b6654f03`, 2026-10-22.
+Audit basis: upstream `8e872462c930f2575d2ffe34cfe20369fa4eca00`, 2026-11-03.
 
 Every count on this page was measured at that commit with the method given
 beside it; re-measure before relying on one. Line counts are blob lines, not
@@ -97,8 +97,8 @@ Three consequences worth knowing before choosing a harness:
   display server is `gtk_init` (`c47-gtk.c:444`, called unconditionally), not
   the keypress ([04-testing.md](04-testing.md) s3).
 
-Scale at the audit basis: 16286 commits; 532 `.c`/`.h` files under `src/`
-totalling 206322 lines; 232 `.c` in the library; 15 `meson.build` files. The corpus count
+Scale at the audit basis: 16359 commits; 532 `.c`/`.h` files under `src/`
+totalling 206561 lines; 232 `.c` in the library; 15 `meson.build` files. The corpus count
 is [04-testing.md](04-testing.md) s1.
 
 ## 3. Repository map
@@ -133,16 +133,16 @@ differs.
 
 ```
   area                             files    lines
-  src/c47/(root)                      81    78555   <- 44% of the library
+  src/c47/(root)                      81    78675   <- 44% of the library
   src/c47/mathematics                261    51777
   src/c47/solver                      18    11385
-  src/c47/c47Extensions               19     9889
-  src/testSuite                        2     8402
-  src/c47/programming                 17     7720
+  src/c47/c47Extensions               19     9890
+  src/testSuite                        2     8483
+  src/c47/programming                 17     7756
   src/c47-gtk                          4     7553
   src/c47/distributions               33     6833
   src/generateTestPgms                 1     4245
-  src/c47/ui                           6     4171
+  src/c47/ui                           6     4172
   src/c47/printing                     4     3470
   src/t47                              8     2825
   src/c47-gtk/hal                      6     1608
@@ -180,12 +180,12 @@ concept and each has several files. Grouped by the concept they belong to:
 | `items.c` | 5541 | `indexOfItems[]`, `runFunction`, `reallyRunFunction`. The command set (Section 5) |
 | `calcMode.c` | 287 | mode transitions only, not the modes themselves |
 | **input** | | |
-| `keyboard.c` | 5059 | key resolution, shift state, `processKeyAction`, `executeFunction`, `fnKeyExit` |
-| `assign.c` | 1385 | `kbd_std_*[37]` layout tables per model, `kbd_usr[]`, ASSIGN mode |
-| `bufferize.c` | 2799 | the NIM/AIM buffer and the number-entry state machine, `closeNim` |
+| `keyboard.c` | 5081 | key resolution, shift state, `processKeyAction`, `executeFunction`, `fnKeyExit` |
+| `assign.c` | 1388 | `kbd_std_*[37]` layout tables per model, `kbd_usr[]`, ASSIGN mode |
+| `bufferize.c` | 2819 | the NIM/AIM buffer and the number-entry state machine, `closeNim` |
 | **display** | | |
-| `screen.c` | 7331 | `refreshScreen`, the per-mode refreshers, the GTK draw callback |
-| `display.c` | 4261 | formatting a value into a register line |
+| `screen.c` | 7384 | `refreshScreen`, the per-mode refreshers, the GTK draw callback |
+| `display.c` | 4220 | formatting a value into a register line |
 | `softmenus.c` | 4712 | `softmenu[]`, the stack, static and dynamic menus |
 | `statusBar.c` | 1162 | the status bar |
 | `fonts.c` | 145 | glyph lookup; the raster data is generated |
@@ -193,8 +193,8 @@ concept and each has several files. Grouped by the concept they belong to:
 | **state** | | |
 | `c47.c` | 1320 | the globals live here, plus start-up |
 | `config.c` | 2569 | boot, reset, CONFIG, the `ram` allocation and pool seeding |
-| `registers.c` | 2675 | register accessors, `allReservedVariables[]`, local registers |
-| `registerValueConversions.c` | 2643 | the only sanctioned bridge between representations |
+| `registers.c` | 2676 | register accessors, `allReservedVariables[]`, local registers |
+| `registerValueConversions.c` | 2644 | the only sanctioned bridge between representations |
 | `realType.c` | 187 | `real_t` helpers over decNumber |
 | `stack.c` | 429 | the RPN stack, `liftStack`, `_Drop`, `saveForUndo`, `undo` |
 | `flags.c` | 869 | system and local flags |
@@ -212,11 +212,11 @@ concept and each has several files. Grouped by the concept they belong to:
 | `conversionUnits.c` | 1309 | unit conversion |
 | `conversionAngles.c` | 758 | angular conversion |
 | **statistics** | | |
-| `stats.c` | 1091 | the sigma sums |
+| `stats.c` | 1088 | the sigma sums |
 | `curveFitting.c` | 1426 | regression |
-| `plotstat.c` | 2174 | statistical plotting, `CM_PLOT_STAT`, `CM_LISTXY` |
+| `plotstat.c` | 2192 | statistical plotting, `CM_PLOT_STAT`, `CM_LISTXY` |
 | **persistence** | | |
-| `saveRestoreCalcState.c` | 3515 | `.s47` state |
+| `saveRestoreCalcState.c` | 3559 | `.s47` state |
 | `saveRestoreBackup.c` | 1669 | `backup.cfg`, simulator only |
 | `saveRestorePrograms.c` | 872 | `.p47` programs |
 | **other** | | |
@@ -346,11 +346,11 @@ too.
 
 | term | what it is |
 |---|---|
-| **stack** | the RPN working registers X Y Z T, or X..D when `FLAG_SSIZE8` is set (`defines.h:1056`). X is what you see and what commands consume. |
-| **stack lift** | entering a number normally pushes the stack up first. `FLAG_ASLIFT` (`defines.h:1067`) says whether the *next* entry lifts; ENTER and CLx clear it so the next number replaces X instead of pushing. Every item declares its effect in `status & SLS_*`. |
+| **stack** | the RPN working registers X Y Z T, or X..D when `FLAG_SSIZE8` is set (`defines.h:1057`). X is what you see and what commands consume. |
+| **stack lift** | entering a number normally pushes the stack up first. `FLAG_ASLIFT` (`defines.h:1068`) says whether the *next* entry lifts; ENTER and CLx clear it so the next number replaces X instead of pushing. Every item declares its effect in `status & SLS_*`. |
 | **LastX** | register `L`. Commands that consume X save it there first (`saveLastX`, called from 76 files), so the user can recover the operand. A new command that forgets this is a user-visible regression. |
 | **f / g** | the two shift keys. The DM42 has one physical shift, so C47 cycles it - that single constraint is why this fork exists. |
-| **USER mode** | `FLAG_USER` (`defines.h:1052`) swaps the factory keyboard `kbd_std` for the user's own assignments `kbd_usr`. ASSIGN is how entries get there. |
+| **USER mode** | `FLAG_USER` (`defines.h:1053`) swaps the factory keyboard `kbd_std` for the user's own assignments `kbd_usr`. ASSIGN is how entries get there. |
 | **softmenu** | the six softkeys. f and g reveal two more rows, so 18 items are one page; the arrows page through. Menus stack (depth 8), and each entry remembers its page and its parent mode. |
 | **catalog** | a browsable list of commands. `status & CAT_STATUS` (12 values) says which catalog a command appears in; `generateCatalogs` sorts each one by name at build time. |
 | **item** | one row of `indexOfItems[]`: a thing the calculator can do. It carries the user-facing name in two widths, the function and its parameter, the argument it prompts for, which catalogs list it, and what it does to the stack and undo. Keys, menus, programs and the corpus all address commands by item number. |
@@ -381,7 +381,7 @@ idea, and because `func` is a function pointer it is also the edge that makes
 every file reachable from every other ([00-architecture.md](00-architecture.md) s4, s9.3).
 
 The `status` field packs six independent concerns into one `uint16_t`
-(`defines.h:1230-1286`): stack lift after execution (`SLS_*`), undo behaviour
+(`defines.h:1231-1287`): stack lift after execution (`SLS_*`), undo behaviour
 (`US_*`), catalogue membership (`CAT_*`), Equation Input Mode legality
 (`EIM_*`), the parameter type when programmed (`PTP_*`), and the hourglass
 (`HG_*`). Reading a row means decoding all six.
@@ -423,7 +423,7 @@ the 296 `UNIT_CONV(...)` rows work: they expand at `items.c:1908-1909` to a row
 whose `func` is `fnUnitConvert` and whose `param` is `unit | invert`.
 
 **The categories.** `status & CAT_STATUS` classifies each row
-(`defines.h:1244-1256`), 4 bits, twelve defined values:
+(`defines.h:1245-1257`), 4 bits, twelve defined values:
 
 | category | meaning |
 |---|---|
@@ -464,7 +464,7 @@ repository and exists purely to satisfy a linker.
 pointer in `item_t` makes it unavoidable.
 
 **`calcMode` is the input state machine.** One global selects who owns the
-keyboard (`defines.h:1847-1865`):
+keyboard (`defines.h:1848-1866`):
 
 ```
   CM_NORMAL 0   CM_AIM 1    CM_NIM 2      CM_PEM 3     CM_ASSIGN 4
@@ -509,7 +509,7 @@ save and restore through one slot.
 **TAM is not one of these modes.** There is no `CM_TAM`. Parameter entry is a
 second, parallel state machine held in `tamState_t tam` (`typeDefinitions.h:699`,
 declared `c47.h:455`) and tested as `tam.mode`, whose values are the `TM_*`
-constants 10001..10022 (`defines.h:1888-1909`) - a range chosen so it cannot
+constants 10001..10022 (`defines.h:1889-1910`) - a range chosen so it cannot
 collide with a `calcMode`. Both are live at once: you are in `CM_NORMAL` *and*
 in TAM. `determineItem` resolves an alpha context first (AIM, EIM, an open
 catalog or `tam.alpha`), then `tam.mode` (`keyboard.c:1702`) through the
@@ -526,7 +526,7 @@ it on exit.** The slot is `previousCalcMode`, written by `fnAssign`
 It is **one slot, not a stack**, and no writer checks whether the mode it is
 saving is itself a modal one. Open a browser from a confirmation prompt and the
 prompt's own restore target is overwritten. The only patch for this is a
-special case for the timer at `keyboard.c:4009`, and it covers the browsers
+special case for the timer at `keyboard.c:4030`, and it covers the browsers
 only. Treat "modal over modal" as unsupported rather than as a bug to work
 around.
 
@@ -539,7 +539,7 @@ at `keyboard.c:1716`.
 ## 6. The data model
 
 **Registers are numbered, and the number decides the kind.** The map is
-documented at `defines.h:1375-1396` and defined in the enum below it:
+documented at `defines.h:1376-1397` and defined in the enum below it:
 
 ```
   0    - 99     global numbered registers          user
@@ -555,7 +555,7 @@ documented at `defines.h:1375-1396` and defined in the enum below it:
 ```
 
 The RPN stack is the first four or eight lettered registers:
-`getStackTop()` is `SSIZE8 ? REGISTER_D : REGISTER_T` (`defines.h:2446`). In
+`getStackTop()` is `SSIZE8 ? REGISTER_D : REGISTER_T` (`defines.h:2447`). In
 4-level mode A-D are ordinary user registers; in 8-level mode they are stack.
 Code that walks the stack must use `getStackTop()`, never `REGISTER_T`.
 
@@ -567,7 +567,7 @@ found there and the sentinel battery that finds them.
 stores a register in **one byte**, so a second enum exists purely for the
 keystroke encoding:
 
-| | C (`enum REG_NUMBERS`, `defines.h:1398`) | keystroke (`enum REG_NUMBERS_IN_KS_CODE`, `defines.h:1533`) |
+| | C (`enum REG_NUMBERS`, `defines.h:1399`) | keystroke (`enum REG_NUMBERS_IN_KS_CODE`, `defines.h:1534`) |
 |---|---|---|
 | global numbered | 0-99 | 0-99 |
 | lettered X..K | 100-111 | 100-111 |
@@ -575,12 +575,12 @@ keystroke encoding:
 | stat M-S, spare E-W | 112-125 | 211-224 |
 
 The two agree only for 0-111. The bridge is branchless arithmetic:
-`regKStoC()` (`defines.h:1610`) and `regCtoKS()` (`defines.h:1618`).
+`regKStoC()` (`defines.h:1611`) and `regCtoKS()` (`defines.h:1619`).
 Anything that reads or writes a program byte must convert; anything that touches
 `globalRegister[]` must not.
 
 Byte values 249-255 are not registers at all but TAM sentinels
-(`defines.h:1580-1589`): `LOCAL_LABEL_VARIABLE` 249, `SYSTEM_FLAG_NUMBER` 250,
+(`defines.h:1581-1590`): `LOCAL_LABEL_VARIABLE` 249, `SYSTEM_FLAG_NUMBER` 250,
 `VALUE_0` 251, `VALUE_1` 252, `STRING_LABEL_VARIABLE` 253, `INDIRECT_REGISTER`
 254, `INDIRECT_VARIABLE` 255. This is why the local-register block had to move
 out of the 0-255 range in the C numbering: 99 locals plus 112 low registers plus
@@ -604,11 +604,11 @@ per type; a long integer's sign lives there, not in its data.
 
 **Memory is a block pool addressed by those 16-bit indices.** `ram` is a
 `uint32_t *` (`c47.h:336`), allocated once (`config.c:1825`). A block is 4
-bytes: `BPB` is 2, `BYTES_PER_BLOCK = 1 << BPB` (`defines.h:2451-2452`),
-`TO_BLOCKS(n)` rounds up (`defines.h:2453`). `C47_NULL` is 65535
-(`defines.h:2457`), so the pool must stay below 65535 blocks:
+bytes: `BPB` is 2, `BYTES_PER_BLOCK = 1 << BPB` (`defines.h:2452-2453`),
+`TO_BLOCKS(n)` rounds up (`defines.h:2454`). `C47_NULL` is 65535
+(`defines.h:2458`), so the pool must stay below 65535 blocks:
 `RAM_SIZE_IN_BLOCKS` is 16384 on old hardware and 65534 on new
-(`defines.h:2281-2288`). `allocC47Blocks` / `freeC47Blocks` (`memory.c:76`,
+(`defines.h:2282-2289`). `allocC47Blocks` / `freeC47Blocks` (`memory.c:76`,
 `memory.c:116`) are accounting shims over `src/c47/core/freeList.c`, a best-fit
 free-region allocator with no compaction.
 
@@ -653,7 +653,7 @@ exits 255 on a host build (`memory.c:130-142`).
 heap that the pool's own accounting cannot see.
 
 **Types dispatch through 10x10 tables.**
-`NUMBER_OF_DATA_TYPES_FOR_CALCULATIONS` is 10 (`defines.h:1767`). The four
+`NUMBER_OF_DATA_TYPES_FOR_CALCULATIONS` is 10 (`defines.h:1768`). The four
 arithmetic operations are matrices of function pointers indexed by the types of
 X and Y, declared in `c47.h:275-278` and defined in
 `mathematics/addition.c:10` and its siblings, marked `TO_QSPI` so they land in
@@ -665,7 +665,7 @@ switch forest.
 The pool stores no allocation header, so **the caller is the authority on size**:
 `freeC47Blocks(ptr, sizeInBlocks)` trusts the size it is handed
 (`memory.c:116`), and `freeRegisterData` recomputes that size from the register's
-*current* header (`defines.h:2447`). Change a register's type, string length or
+*current* header (`defines.h:2448`). Change a register's type, string length or
 matrix dimensions before freeing it and the wrong number of blocks is returned.
 The mismatch detector is compiled out on the DM42, so on hardware the free list
 is corrupted silently.
@@ -746,10 +746,10 @@ off the top.
 
 `lastErrorCode` is the error channel: functions return `void` and set the
 global. Two normal paths clear it, neither of them the caller: `processKeyAction`
-on any key but EXIT and BACKSPACE (`keyboard.c:2438`), and `showFunctionName()`
-in the block that also takes `temporaryInformation` down (`screen.c:2394-2400`).
+on any key but EXIT and BACKSPACE (`keyboard.c:2459`), and `showFunctionName()`
+in the block that also takes `temporaryInformation` down (`screen.c:2447-2453`).
 The other writes of zero, over fifty, are special paths: mode exits, the
-`ERROR_RAM_FULL` undo fallback (`items.c:313`, `bufferize.c:1586`),
+`ERROR_RAM_FULL` undo fallback (`items.c:313`, `bufferize.c:1614`),
 the `FLAG_IGN1ER` branch in `reallyRunFunction`, at `items.c:594-598`, a config
 reset, a state restore.
 
@@ -803,7 +803,7 @@ treat `NULL` as "stop", not as "step zero".
 **What the screening pass does not check.** `_programFileRefused`
 (`saveRestorePrograms.c:185`) walks a program file before anything is reserved
 and refuses two things: an opcode at or above `LAST_ITEM`, and a declared label
-name longer than `MAX_LABEL_NAME_LENGTH` (`defines.h:1318`). It does **not**
+name longer than `MAX_LABEL_NAME_LENGTH` (`defines.h:1319`). It does **not**
 check that a parameter byte lies inside its item's declared range - see
 [00-architecture.md](00-architecture.md), `tamMinMax`. A file is therefore
 trusted for parameter values in a way keyboard entry is not, which is the
@@ -860,7 +860,7 @@ that `print_ir.c` hands it (`src/c47-gtk/hal/print_ir.c:48`) into the simulator'
 print-out window.
 
 **Pixel drawing funnels through one function.** The screen is 400x240
-(`defines.h:1640-1641`), 1 bit per pixel, and every pixel primitive is a
+(`defines.h:1641-1642`), 1 bit per pixel, and every pixel primitive is a
 wrapper over `bitblt24`: `static inline` in `hal/lcd.h` on the host builds, and
 on DMCP declared there and defined once, out of line, in `screen.c:72-84` to
 save flash. The host form:
@@ -878,19 +878,19 @@ and 50 bytes = 400 bits. On DMCP it is bound to the SDK's own buffer
 32-bit RGB24 surface that cairo draws. `screenData` is `PC_BUILD`-only - the
 32-bit surface is a simulator artefact. The exception is the temporary overlay:
 `screen.c` copies a line out of `lcd_buffer`, draws on the copy and pushes it
-with `LCD_write_line` (`lineLoad`/`lineFlush`, `screen.c:725`), so the function
-name (`drawFuncName`, `:818`), the PEM step line and the softkey shading
-(`underline_softkey`, `:765`) never pass through `bitblt24` or enter
+with `LCD_write_line` (`lineLoad`/`lineFlush`, `screen.c:778`), so the function
+name (`drawFuncName`, `:871`), the PEM step line and the softkey shading
+(`underline_softkey`, `:818`) never pass through `bitblt24` or enter
 `lcd_buffer`; a band refresh restores the screen.
 
 Note the input lines overlay the register lines rather than having their own
 space: `Y_POSITION_OF_NIM_LINE` equals `Y_POSITION_OF_REGISTER_X_LINE`, and
 `Y_POSITION_OF_TAM_LINE` equals `Y_POSITION_OF_REGISTER_T_LINE`
-(`defines.h:1633-1634`). Refresh is budgeted, not unconditional:
+(`defines.h:1634-1635`). Refresh is budgeted, not unconditional:
 `screenUpdatingMode` is a bitmask that lets callers suppress regions, and
 `_refreshNormalScreen` early-exits when `calcMode == CM_NORMAL`,
 `screenUpdatingMode != SCRUPD_AUTO` and `temporaryInformation ==
-TI_SHOWNOTHING` (`screen.c:6293`).
+TI_SHOWNOTHING` (`screen.c:6346`).
 
 Two qualifications matter when reading the code, both measured in
 [00-architecture.md](00-architecture.md) s5 and s6:
@@ -977,7 +977,7 @@ to record. `c47Extensions/` holds the additive layer; its header still reads
 `Copyright The WP43 and C47 Authors` (`c47Extensions.h:2`). The split is visible
 in the grapher: the rendering and plot-mode half is `c47Extensions/graphs.c`,
 while the sampling and solver engine stayed in the inherited `solver/graph.c`.
-It is 19 files and 9889 lines, and `addons.c` is among the hottest files in the
+It is 19 files and 9890 lines, and `addons.c` is among the hottest files in the
 repository.
 
 **How the solver family calls user code.** Values are passed in registers, not
@@ -997,7 +997,7 @@ own sampler (`solver/graph.c:77`), private to that file.
 ```
   GTK button / DMCP key
         |
-        v  btnPressed                                          keyboard.c:1832, :1828
+        v  btnPressed                                          keyboard.c:1838, :1852
   determineItem(key)    resolve shift, pick a field of calcKey_t  keyboard.c:1558
         |                kbd_usr[] if FLAG_USER else kbd_std (a calcModel macro)
         |                AIM  -> primaryAim / fShiftedAim / gShiftedAim
@@ -1006,11 +1006,11 @@ own sampler (`solver/graph.c:77`), private to that file.
         v
   item number
         |
-        +--> processKeyAction(item)   mode-specific interception only  keyboard.c:2430
+        +--> processKeyAction(item)   mode-specific interception only  keyboard.c:2451
         |      calcMode owns it? -> bufferize.c (NIM/AIM) | ui/tam.c (TAM)
         |                           ui/matrixEditor.c (MIM) | programming/ (PEM)
         |
-        v  (ON KEY RELEASE)  btnReleased -> runFunction         keyboard.c:2100, :2311
+        v  (ON KEY RELEASE)  btnReleased -> runFunction         keyboard.c:2121, :2348
   runFunction(item)                                                 items.c:650
         |  param in TM_VALUE..TM_CMP ? -> tamEnterMode(); return    items.c:716
         |     ... later ... tamProcessInput() -> reallyRunFunction(op, value)
@@ -1024,7 +1024,7 @@ own sampler (`solver/graph.c:77`), private to that file.
   the command           registers.c / stack.c / mathematics/...
         |                operator dispatch: addition[typeX][typeY]()
         v
-  refreshScreen(source) switch(calcMode) -> _refreshNormalScreen    screen.c:6504
+  refreshScreen(source) switch(calcMode) -> _refreshNormalScreen    screen.c:6557
         v
   setBlackPixel -> bitblt24(...)   the pixel choke point            hal/lcd.h:120
         v
@@ -1038,7 +1038,7 @@ Three things surprise most readers:
   `runFunction`, and a softkey goes `btnFnReleased` -> `btnFnClicked` ->
   `executeFunction` -> `runFunction`. Long-press works because of this.
 - **An item "takes an argument" purely by its `param` field.** If
-  `indexOfItems[func].param` falls in `TM_VALUE..TM_CMP` (`defines.h:1888-1909`),
+  `indexOfItems[func].param` falls in `TM_VALUE..TM_CMP` (`defines.h:1889-1910`),
   `runFunction` diverts to `tamEnterMode` and returns; the argument arrives via
   later keys resolved through `primaryTam`, and TAM finally calls
   `reallyRunFunction` directly, bypassing `runFunction` so it cannot re-enter
@@ -1049,13 +1049,13 @@ Three things surprise most readers:
 ### 10.1 What the diagram cannot show
 
 **The item survives the press only in a global.** `showFunctionName` stores it -
-`showFunctionNameItem = item` (`screen.c:2376`) - and `btnReleased` reads it back
-(`keyboard.c:2184-2185`). Nothing else carries the item between the two halves of
+`showFunctionNameItem = item` (`screen.c:2429`) - and `btnReleased` reads it back
+(`keyboard.c:2205-2206`). Nothing else carries the item between the two halves of
 a key press, so anything that clears that global mid-press cancels the command.
 
 **Digits are the exception: they act on press.** `processKeyAction` consumes
 `ITM_0`..`ITM_9`, `ITM_PERIOD` and `ITM_EXPONENT` immediately and sets
-`keyActionProcessed` (`keyboard.c:2870-2884`), so they never reach the release path.
+`keyActionProcessed` (`keyboard.c:2891-2905`), so they never reach the release path.
 Every other item defers. Typing is therefore a different code path from
 commanding, not a special case of it.
 
@@ -1063,7 +1063,7 @@ commanding, not a special case of it.
 calls `liftStack()` and then zeroes X (`calcMode.c:274`), so the display already
 shows a pushed stack while you are still typing. `closeNim` re-arms the *next*
 lift with `setSystemFlag(FLAG_ASLIFT)` as its first statement
-(`bufferize.c:2352`). That is why ENTER, which clears `FLAG_ASLIFT`, makes the
+(`bufferize.c:2380`). That is why ENTER, which clears `FLAG_ASLIFT`, makes the
 following digits overwrite X instead of pushing.
 
 **Errors are polled, never returned.** No function in the dispatch chain returns
@@ -1073,22 +1073,22 @@ for this step (`undoSavedThisStep`, `items.c:595-605`) - it takes none while a
 program runs unless `FLAG_IGN1ER` is set, so a failing program step leaves the
 stack as the step left it - and `runProgram` breaks out of its loop without
 advancing the step
-(`lblGtoXeq.c:1017-1038`), which is why a stopped program rests on the offending
+(`lblGtoXeq.c:1024-1045`), which is why a stopped program rests on the offending
 line.
 
 **The next key press clears the error and executes.** Any item except EXIT and
-BACKSPACE zeroes `lastErrorCode` on the way in (`keyboard.c:2438`), so dismissing
+BACKSPACE zeroes `lastErrorCode` on the way in (`keyboard.c:2459`), so dismissing
 an error and acting on it are the same keystroke - there is no acknowledge step.
 
 **`refreshScreen` is not a pure renderer and not idempotent.** It pushes
 softmenus, can write `calcMode`, and on exit latches
 `SCRUPD_MANUAL_STATUSBAR | SCRUPD_MANUAL_STACK | SCRUPD_MANUAL_MENU` at the end
-of `_refreshNormalScreen`, at `screen.c:6476`, so an immediate second call is close to a no-op until
+of `_refreshNormalScreen`, at `screen.c:6529`, so an immediate second call is close to a no-op until
 something clears those bits. Register lines are drawn T, Z, Y, X in that order
 and the order is load-bearing.
 
 The corpus enters below this: a `Func:` line calls the `fn*` function and an
-`Item:` line calls `reallyRunFunction` (`testSuite.c:7740-7758`), so neither
+`Item:` line calls `reallyRunFunction` (`testSuite.c:7821-7839`), so neither
 reaches the keyboard, TAM or PEM layers. It asserts the text the display code
 produces - the X line (`DSX`, `DLX`), a matrix editor cell (`MEC`), the printer
 stream (`PRX`) - but no pixel outside the plot files. `t47` enters at

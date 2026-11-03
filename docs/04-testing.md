@@ -1,6 +1,6 @@
 # Testing c43
 
-Audit basis: upstream `b847c5844357165283aac7f1e046d294b6654f03`, 2026-10-22.
+Audit basis: upstream `8e872462c930f2575d2ffe34cfe20369fa4eca00`, 2026-11-03.
 
 Every citation and count was re-read against that commit, and the behavioural
 claims were re-run on a build of it: `make test` (passes clean, GMP owns 0
@@ -91,15 +91,15 @@ GTK blitter, which is how `SNAP` works with no window. `./c47 --headless` and
 DSL presses keys headlessly too (Section 3).
 
 **A softmenu can be opened and hashed headlessly**, so the gap above is a gap,
-not a constraint. Measured at the audit basis on 2026-10-22, identical on a
+not a constraint. Measured at the audit basis on 2026-11-03, identical on a
 desktop display and under `xvfb-run`, first 16 hex digits of each bitmap's
 SHA-256:
 
 ```bash
-./t47 --reset --exec 'press "@k 32"; snap s_base'             # 21e592a0af31d5b8
-./t47 --reset --exec 'press "@k 32"; menu STAT; snap s_stat'  # afdf84dd0aa59037
-./t47 --reset --exec 'press "@k 32"; menu PROB; snap s_prob'  # 1ffd8fae95ab8fb1
-./t47 --reset --exec 'press "@k 32"; menu MATX; snap s_matx'  # bcb8d172f933166d
+./t47 --reset --exec 'press "@k 32"; snap s_base'             # f3ab8680d078c228
+./t47 --reset --exec 'press "@k 32"; menu STAT; snap s_stat'  # 4586642c585f923d
+./t47 --reset --exec 'press "@k 32"; menu PROB; snap s_prob'  # 3f558914cd3bb5ca
+./t47 --reset --exec 'press "@k 32"; menu MATX; snap s_matx'  # 4b0d062d0416d066
 ```
 
 Four distinct hashes: the menu really is rendered into the buffer, and a wrong
@@ -108,7 +108,7 @@ uses for plots, so covering the softmenus is a corpus or UI-lane test to write,
 not a missing capability. **Clear the start-up splash first** - the `press
 "@k 32"` (EXIT) above. A `--reset` run still shows it when the script starts,
 and it prints the version, the build date and the commit, so a snap taken over it
-hashes differently on every build; with the EXIT, `7f030deba` and the audit basis
+hashes differently on every build; with the EXIT, `b847c5844` and the audit basis
 give the four hashes above on the same day. The status bar's date is in every
 snap either way, so a reference hash holds for one day. Pin the upstream commit
 too - a font or blitter change moves every hash at once. A `t47`
@@ -162,7 +162,7 @@ beside `tempConv.txt`.
   directives and omits `Item:`, `Timer:`, `TIMERON:` and `TIMEROFF:`, so a
   reader who trusts it as the whole grammar concludes those do not exist.
   `processLine()`
-  (`testSuite.c:8068-8172`) is the authority on directives, and it handles eleven:
+  (`testSuite.c:8149-8253`) is the authority on directives, and it handles eleven:
   `Func:`, `Item:`, `In:`, `Out:`, `Desc:`, `Desc_prefix:`, `Desc_suffix:`,
   `Acc:`, `Timer:`, `TIMERON:` and `TIMEROFF:`. `FARG=n` is the `uint16_t` passed to the
   function. `PGM="Name"` selects a global label for `Func: fnExecute`.
@@ -192,46 +192,46 @@ beside `tempConv.txt`.
   outside that scheme** - `setParameter` calls `abortTest()` inline - which is
   what the misattribution above is about.
 - `Func:` resolves against the `funcTestNoParam[]` whitelist
-  (`testSuite.c:140-795`), **not** the item catalog - see the coverage section of [05-debugging.md](05-debugging.md).
-- `Item:` (`itemToCall`, `testSuite.c:7912`) drives the **real dispatch chain**
+  (`testSuite.c:141-797`), **not** the item catalog - see the coverage section of [05-debugging.md](05-debugging.md).
+- `Item:` (`itemToCall`, `testSuite.c:7993`) drives the **real dispatch chain**
   (`reallyRunFunction`), unlike `Func:` which calls the handler directly. It
   accepts an `ITM_` name resolved by parsing `src/c47/items.h` at runtime, so it
   cannot go stale. Prefer `Item:` when the undo/stack-lift wrapper is part of
   what you are testing.
 - **`Item:` passes the catalog's own parameter; `Func:` does not.** The two arms
-  at `testSuite.c:7752` and `:7758` are `funcToTest(functionParameter)` against
+  at `testSuite.c:7833` and `:7839` are `funcToTest(functionParameter)` against
   `reallyRunFunction(functionIndex, indexOfItems[functionIndex].param)`. A bare
   `Func:` line leaves `functionParameter` at **`NOPARAM` (9876, `items.h:3667`)**,
   which is not a value any catalog item passes. Where the parameter selects
   behaviour, that reaches only the branch 9876 happens to fall into, and where it
   is read as data the function is handed 9876 as the datum. Set it explicitly
-  with `In: FARG=n` (`testSuite.c:4809`) or `Func: name(n)`
-  (`testSuite.c:7813`) - both write the same variable - or use `Item:` and get
+  with `In: FARG=n` (`testSuite.c:4890`) or `Func: name(n)`
+  (`testSuite.c:7894`) - both write the same variable - or use `Item:` and get
   the catalog value for free.
 - **A value is compared to 30 significant digits by default, not 34.** The floor
   is `requiredSignificantDigits`; a mismatch is reported only when
-  `correctSignificantDigits` falls below it (`testSuite.c:5828`, returned at
-  `:5846`). So unless a file raises the floor, the last four digits of a 34-digit
+  `correctSignificantDigits` falls below it (`testSuite.c:5909`, returned at
+  `:5927`). So unless a file raises the floor, the last four digits of a 34-digit
   expectation are documentation, not assertion: a result wrong only in those
   digits passes. The floor applies to register-value comparisons only: the text
   checks `RXT`, `RXTP`, `DSX`, `DV<X..T>`, `DLX`, `MEC` and `XFNW` compare every
   character. Three things set it:
   - `DEFAULT_CORRECT_SIGNIFICANT_DIGITS` (`testSuite.c:16`) is 30, and is
-    restored at the top of every file (`:8194`).
+    restored at the top of every file (`:8275`).
   - `Acc: <n>` (or `ACC: <n>`) on a line of its own sets the floor for every case
-    that follows in that file (`testSuite.c:8126`). Fifty-seven files set one,
+    that follows in that file (`testSuite.c:8207`). Fifty-six files set one,
     to 34 or back to 30, some more than once; `git grep -il '^acc:'` lists them.
   - `ACC=<n>` as a space-delimited token on an `Out:` line sets the floor for
-    that line alone (`outAccuracyFloor`, `testSuite.c:7649`). The spelling
+    that line alone (`outAccuracyFloor`, `testSuite.c:7730`). The spelling
     `ACC=<n>:<OPTION_NAME>` lowers it only in a build that does not compile
     `OPTION_NAME` in, so a full-precision build keeps the full gate; the name
-    must appear in `accuracyOptionNames[]` (`testSuite.c:7600`) or the case
+    must appear in `accuracyOptionNames[]` (`testSuite.c:7681`) or the case
     aborts.
 
   A real or complex reference is not compared as typed.
-  `expectedReferenceToReal34()` (`testSuite.c:5791`) reads it at 75 digits and
+  `expectedReferenceToReal34()` (`testSuite.c:5872`) reads it at 75 digits and
   rounds it to the significant digits in force - `SD`, or 34 when that is 0 - the
-  way the firmware rounds a result, and `relativeErrorReal34()` (`:5798`) rounds
+  way the firmware rounds a result, and `relativeErrorReal34()` (`:5879`) rounds
   the register under test the same way before comparing. So write a golden at
   more than 34 digits rather than rounding it by hand, and know that **under
   `In: SD=n` with n below 34 both sides are cut to n digits first**: measured at
@@ -248,7 +248,7 @@ beside `tempConv.txt`.
   nothing calls `abortTest()`: `FL_SIGZEROS` and `FL_SIG0` are not catalog names
   (the flag `FLAG_SIGZEROS` is catalogued as `TRL0`, `items.c:4253`) and abort
   their case. A flag whose catalog name is a glyph is written by number,
-  `FL_0x803D` (`testSuite.c:4770`). Thirteen spellings have explicit branches -
+  `FL_0x803D` (`testSuite.c:4851`). Thirteen spellings have explicit branches -
   `SPCRES`, `CPXRES`, `IGN1ER`, `PLINE`, `SCALE`, `CARRY`, `OVERFL`, `ASLIFT`,
   `YMD`, `MDY`, `DMY`, `TDM24`, `ENDPMT`. The non-flag settings: `FARG`, `IM`,
   `CM`, `AM`, `SS`, `WS`, `GAP`, `DSP`, `JG`, `SD`, `RMODE`, `DRM`, `PGM`.
@@ -1057,9 +1057,9 @@ Corpus wall clock is not spread evenly across 300-odd files - it sits in a
 handful of numeric ones, and a case added beside them is charged to every lane
 that runs the corpus, including the coverage and Valgrind lanes that run it
 under instrumentation. Measured at the audit basis on an x86-64 host, one run,
-by timestamping the suite's own per-file headers: a 78 s run over 364 files, the
-slowest `f_r.txt` (12.5 s), `binomial_r.txt` (8.6 s) and
-`hypergeometric_r.txt` (7.5 s), and 347 files under one second. Upstream's
+by timestamping the suite's own per-file headers: an 81 s run over 365 files, the
+slowest `f_r.txt` (12.9 s), `binomial_r.txt` (9.0 s) and
+`hypergeometric_r.txt` (7.8 s), and 346 files under one second. Upstream's
 solver and eigenvalue work moves this distribution by multiples.
 
 Measure before you argue about it; the distribution moves whenever upstream adds

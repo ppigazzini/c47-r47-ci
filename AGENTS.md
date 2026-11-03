@@ -135,7 +135,7 @@ preference. `scripts/test/run-upstream-contract.sh` reads section 8.3's word
 list out of a live clone and checks a drafted merge request body, or the commit
 messages on a c43 branch, against it.
 
-Reconciled against upstream `b847c5844`. Upstream's file carries no version
+Reconciled against upstream `8e872462c`. Upstream's file carries no version
 marker, so re-read it when a sync moves master and record the commit here.
 
 ## This file, and CLAUDE.md
@@ -284,8 +284,8 @@ catalogue. Read it before trusting any lane result.
   package has its own set of built code; upstream's pipeline builds package 4
   only (`make dist_dmcp`). With Arm's 14.2.Rel1 binary standing in for the
   `arm-none-eabi-gcc` 14.2.1 that upstream's `ubuntu:25.10` CI installs, upstream
-  `b847c5844` links all four into the 704 KiB FLASH region, with 9,672, 7,944,
-  8,672 and 47,400 bytes left in packages 1 to 4; the same binary overflows
+  `8e872462c` links all four into the 704 KiB FLASH region, with 26,976, 25,232,
+  25,968 and 64,688 bytes left in packages 1 to 4; the same binary overflows
   packages 1, 2 and 3 at `7f030deba` (by 1,536, 512 and 1,232 bytes), and
   Ubuntu 24.04's 13.2.1 overflowed them at `ad322d6a3`. This repo's stackprof lane installs the runner image's
   `gcc-arm-none-eabi`: on the `ubuntu-26.04` image `test-stackprof.yml` names,

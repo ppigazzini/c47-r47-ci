@@ -1,6 +1,6 @@
 # Memory Architecture
 
-Audit basis: upstream `b847c5844357165283aac7f1e046d294b6654f03`, 2026-10-22.
+Audit basis: upstream `8e872462c930f2575d2ffe34cfe20369fa4eca00`, 2026-11-03.
 
 Where C47's memory physically lives on **each supported platform**, what bounds
 each region, where the platforms disagree, and how to measure any of it. Read it
@@ -106,7 +106,7 @@ script places the GMP multiplication and division tiers that the 3,328-bit
 long-integer ceiling never reaches in QSPI instead (`stm32_program.ld:72-111`).
 With Arm's 14.2.Rel1 binary standing in for the `arm-none-eabi-gcc` 14.2.1 that
 upstream's `ubuntu:25.10` CI installs, wiped build directories and ccache off,
-the audit basis links all four packages, with 9,672, 7,944, 8,672 and 47,400
+the audit basis links all four packages, with 26,976, 25,232, 25,968 and 64,688
 bytes left in packages 1 to 4; the same binary overflows packages 1, 2 and 3 at
 `7f030deba`, by 1,536, 512 and 1,232 bytes. Ubuntu 24.04's 13.2.1 overflowed 1,
 2 and 3 at `ad322d6a3` already. This repo's stackprof lane
@@ -303,14 +303,14 @@ of them are design decisions worth knowing before you touch them:
   `_Pauli` variants (`:2805`-`:2846`) sit inside `#if 0`, so the -NaN defect
   upstream records above them belongs to code no build compiles.
 - **The angle-reduction buffers are heap, at the largest size that did not
-  crash.** `src/c47/registerValueConversions.c:2282-2283` takes both 2139-digit
+  crash.** `src/c47/registerValueConversions.c:2283-2284` takes both 2139-digit
   buffers with `REAL_T_ALLOC`, a self-freeing `malloc` (`src/c47/realType.h:43`),
-  and raises `ERROR_RAM_FULL` if either fails. Upstream's comment at `:2281`
+  and raises `ERROR_RAM_FULL` if either fails. Upstream's comment at `:2282`
   measures the trade: 1436 bytes each, 2872 of a 2936-byte frame, and "from the
   heap the frame falls to 64 bytes". One constant, `LONGINT_RADIAN_REDUCTION_DIGITS`
-  (`:2257`), sizes the context, both buffers and the 2pi divisor, and its comment
+  (`:2258`), sizes the context, both buffers and the 2pi divisor, and its comment
   says 2139 covers the 1000-digit input cap; the ceiling above it is found, not
-  derived - `:2282` and `:2291` both say 6147 overruns the stack. **On the DM42 the relief
+  derived - `:2283` and `:2292` both say 6147 overruns the stack. **On the DM42 the relief
   depends on which stack reading holds (Section 3):** on this repo's, `malloc`
   comes out of the same 90,104 B arena the task stack grows into, so the cost
   sits inside one budget. On the DM42n and the host it leaves the stack.
@@ -481,7 +481,7 @@ column carries an unknown constant and compares only with itself.
   task stacks with `0xA5` (four `#165` immediates in the image), so the mark can
   be read back without painting anything first.
 - **The frames of packages 1, 2 and 3 under the lane's toolchain.** At the audit
-  basis all three link under the 14.2 proxy with under 10 KiB to spare (Section
+  basis all three link under the 14.2 proxy with over 24 KiB to spare (Section
   2), and the lane's 14.2.1 links with binutils 2.45 rather than 2.42, so whether
   the lane gets an ELF for each is read from its run, not from here; packages 2
   and 3 carry the stack-heaviest functions.

@@ -1,6 +1,6 @@
 # The High-Level Modules
 
-Audit basis: upstream `b847c5844357165283aac7f1e046d294b6654f03`, 2026-10-22.
+Audit basis: upstream `8e872462c930f2575d2ffe34cfe20369fa4eca00`, 2026-11-03.
 
 C47's directory names describe files, not systems, and that hides what the
 program actually contains. This page is the inventory of the **high-level
@@ -27,13 +27,13 @@ Five distinct input languages, each with its own scanner or parser:
 
 | surface | what it is, technically | components | literature term |
 |---|---|---|---|
-| the keystroke program language | a byte-code programming language: variable-length encoding (1-2 byte opcodes, high bit marks the second byte; typed operands - register, indirect, label/name string, type-tagged literals) | `items.h`, `defines.h:1574` | bytecode / VM instruction-set design |
+| the keystroke program language | a byte-code programming language: variable-length encoding (1-2 byte opcodes, high bit marks the second byte; typed operands - register, indirect, label/name string, type-tagged literals) | `items.h`, `defines.h:1575` | bytecode / VM instruction-set design |
 | - its interactive assembler | PEM records keystrokes as byte-code steps instead of running them; stepwise insert/delete | `programming/manage.c`, `items.c:738` | keystroke programming (HP-41/42 model) |
 | - its disassembler | byte-code back to listing text for the editor and browser | `programming/decode.c` | disassembly / listing generation |
-| - its virtual machine | fetch-decode-execute loop with a program counter (`currentStep`), GTO/XEQ/RTN, predicate-skip conditionals, and pool-allocated **activation records** | `programming/lblGtoXeq.c:966`, `nextStep.c` | interpreter main loops; activation records / call frames |
+| - its virtual machine | fetch-decode-execute loop with a program counter (`currentStep`), GTO/XEQ/RTN, predicate-skip conditionals, and pool-allocated **activation records** | `programming/lblGtoXeq.c:973`, `nextStep.c` | interpreter main loops; activation records / call frames |
 | - its symbol tables | global/local label scan (`labelList`, `programList`), named variables | `programming/manage.c:120` | symbol table management |
 | the EQN formula language | infix expression entry, parsed and evaluated against the register model; feeds the solver, grapher and integrator; edited in EIM, stored in `allFormulae` | `solver/equation.c` | expression parsing and evaluation |
-| the number-entry lexer | NIM tokenizes keystrokes into typed literals - integer bases, exponents, fractions, complex parts, angles - sharing one buffer with alpha entry | `bufferize.c:456` | lexing / tokenization |
+| the number-entry lexer | NIM tokenizes keystrokes into typed literals - integer bases, exponents, fractions, complex parts, angles - sharing one buffer with alpha entry | `bufferize.c:479` | lexing / tokenization |
 | the automation DSL | the test binary embeds a **Jim Tcl interpreter**; calculator-specific commands (`readp`, `xeq`, `press`, `reg`, `snap`...) drive the machine headlessly | `dep/jimtcl`, `src/t47/dsl.c` | embedded extension languages (the Tcl model) |
 | the serialization formats | line-oriented text containers for programs (`.p47`), registers and full state, with a screening pass before a program file is loaded; the full-state restore has none (Section 5.1) | `saveRestorePrograms.c`, `saveRestoreBackup.c`, `saveRestoreCalcState.c` | serialization; parse-before-commit file screening |
 
@@ -62,7 +62,7 @@ item, and in PEM the dispatcher records the item as byte-code instead of
 running it (`items.c:738`, the `calcMode == CM_PEM` branch). Insert and delete
 shift the byte stream and re-scan.
 
-**The virtual machine.** `runProgram` (`lblGtoXeq.c:966`) is the
+**The virtual machine.** `runProgram` (`lblGtoXeq.c:973`) is the
 fetch-decode-execute loop: fetch at `currentStep`, widen two-byte opcodes,
 execute through the same `reallyRunFunction` dispatch the keyboard uses
 ([00-architecture.md](00-architecture.md) Section 4), then advance by the
@@ -206,14 +206,14 @@ the definition of "TAM is active"** - test that, not `calcMode`.
 
 **One buffer, five editors.** All modal entry shares `aimBuffer`
 ([00-architecture.md](00-architecture.md) Section 2.1 owns that fusion and
-its cost); `addItemToBuffer` (`bufferize.c:456`) routes by mode. The key-to-
+its cost); `addItemToBuffer` (`bufferize.c:479`) routes by mode. The key-to-
 screen control flow, including where assignments and shift planes resolve, is
 [01-codebase.md](01-codebase.md) Section 10 - user key assignments live in
 the config as `kbd_usr[37]` (`typeDefinitions.h:341` block), one entry per
 physical key.
 
 **R/S and EXIT double as the computation interrupt**: `exitKeyWaiting()`
-(`c47Extensions/addons.c:1114`) is polled inside the solver, integrator,
+(`c47Extensions/addons.c:1115`) is polled inside the solver, integrator,
 grapher and other long loops. State the limit: the abort is only as responsive
 as the polling points, so an interrupt landing between two of them waits for the
 next one.
@@ -222,9 +222,9 @@ next one.
 
 | module | what it is, technically | components |
 |---|---|---|
-| screen compositor | the LCD frame buffer, damage-driven refresh, the register lines | `screen.c:6504` `refreshScreen` |
+| screen compositor | the LCD frame buffer, damage-driven refresh, the register lines | `screen.c:6557` `refreshScreen` |
 | status bar | mode annunciators on a timer cadence | `statusBar.c` |
-| number formatter | value to glyph string: FIX/SCI/ENG, grouping, fractions, bases, rounded by the display rounding mode (`displayRoundingMode`) | `display.c:228` |
+| number formatter | value to glyph string: FIX/SCI/ENG, grouping, fractions, bases, rounded by the display rounding mode (`displayRoundingMode`) | `display.c:229` |
 | font and glyph engine | four bitmap fonts (standard, numeric, numeric bold, tiny), glyph lookup by codepoint, multi-byte strings | `fonts.c`, `charString.c`, `src/generated/` fonts |
 | softmenu and catalog system | the menu stack, sorted catalogs of every item, dynamic menus | `softmenus.c`, `src/generated/softmenuCatalogs.h` |
 | browsers | full-screen viewers for registers, flags, fonts and assignments | `browsers/` |
@@ -232,7 +232,7 @@ next one.
 
 ### 4.1 Structure
 
-The screen is a fixed 400x240 frame buffer (`defines.h:1640-1641`), shared by the
+The screen is a fixed 400x240 frame buffer (`defines.h:1641-1642`), shared by the
 register lines, the softmenus, the browsers and the grapher - there is no
 layering or clipping system; whoever draws last owns the pixels, and
 `refreshScreen` recomposes by redrawing regions. Text is drawn from four

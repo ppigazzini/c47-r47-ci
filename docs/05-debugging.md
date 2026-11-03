@@ -1,6 +1,6 @@
 # Debugging c43
 
-Audit basis: upstream `b847c5844357165283aac7f1e046d294b6654f03`, 2026-10-22.
+Audit basis: upstream `8e872462c930f2575d2ffe34cfe20369fa4eca00`, 2026-11-03.
 
 Which detector can see which bug, how to run it, and the ways this project has
 already fooled itself. If you read one page before chasing a bug in C47, read
@@ -45,7 +45,7 @@ Consequences, and they are the whole reason this page exists:
 ## 2. The block, and the stride the canary must use
 
 This is the single most important number on this page. From
-`src/c47/defines.h:2451-2457`:
+`src/c47/defines.h:2452-2458`:
 
 ```c
 #define BPB                 2 // 2^BPB = number of bytes per block
@@ -60,7 +60,7 @@ This is the single most important number on this page. From
   **up**; `TO_BYTES` is an exact shift.
 - A C47 pointer is a **16-bit index into `ram`**; `C47_NULL = 65535 = 0xffff`
   is reserved, which is why RAM must stay below `2^16 - 1` blocks.
-- `RAM_SIZE_IN_BLOCKS` (`defines.h:2284-2292`): simulator and testSuite
+- `RAM_SIZE_IN_BLOCKS` (`defines.h:2285-2293`): simulator and testSuite
   (`!DMCP_BUILD`) get `RAM_SIZE_IN_BLOCKS_NEW_HW` = **65534 blocks = 262136
   bytes**. DM42 (DMCP, old HW) gets 16384 blocks = 65536 bytes. DMCP5 gets
   65534.
@@ -426,7 +426,7 @@ long-integer loop counter, ~100 leaks per plot); `solver/isumprod.c`,
 `solver/sumprod.c`, the `stringFuncs.c` x->alpha family, `printing/print.c`.
 All of them are fixed upstream (`7577398dd`, `9050ca35d`); the commits show the
 fix shape, and the list maps the bug class for new code. Checked clean: `prime.c`, `matrixEditor.c`,
-`registerValueConversions.c:1132`.
+`registerValueConversions.c:1133`.
 
 **Counter-example - do not "fix" this one.** `getRegisterAsLongIntQuiet`'s
 *callers* own `val` and free it on error (e.g. `compare.c` frees `int1`/`int2`),
@@ -472,7 +472,7 @@ Three gotchas, all load-bearing:
 ### 7.1 The whitelist is the real coverage gate
 
 `Func: fnX` is resolved by a linear search of `funcTestNoParam[]`
-(`testSuite.c:7817`). Unregistered functions return "cannot find the function to
+(`testSuite.c:7898`). Unregistered functions return "cannot find the function to
 test". Whole **core** subsystems sit at 0% purely because their entry points are
 unregistered, not because they are hard to test.
 
@@ -803,7 +803,7 @@ Every one of these has silently passed a broken thing at least once.
     orphaned). A **gdb hardware watchpoint** on
     `dynamicSoftmenu[0].menuContent` finds a culprit that no source grep can -
     a field nulled without freeing writes nothing textually greppable. (In
-    `runPgm` (`testSuite.c:866`), the buffer is freed before the pointer is
+    `runPgm` (`testSuite.c:868`), the buffer is freed before the pointer is
     dropped.)
 14. **GTK transfer-full vs transfer-none** (Section 11).
 15. **A gate can be inert for its whole life** - the valgrind basename bug

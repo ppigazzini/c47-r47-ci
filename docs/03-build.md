@@ -1,6 +1,6 @@
 # Building c43
 
-Audit basis: upstream `b847c5844357165283aac7f1e046d294b6654f03`, 2026-10-22.
+Audit basis: upstream `8e872462c930f2575d2ffe34cfe20369fa4eca00`, 2026-11-03.
 
 The `make` targets, the Meson graph underneath them, the generators, and how
 each platform package is produced. The product source is not in this

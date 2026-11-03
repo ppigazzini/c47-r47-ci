@@ -1,6 +1,6 @@
 # Writing
 
-Audit basis: upstream `b847c5844357165283aac7f1e046d294b6654f03`, 2026-10-22.
+Audit basis: upstream `8e872462c930f2575d2ffe34cfe20369fa4eca00`, 2026-11-03.
 
 The rules for everything this repo writes for a reader: the **doc pages**, the
 **code comments**, the **corpus comments**, the **commit messages** and the
@@ -266,7 +266,7 @@ and re-enabling it means answering the reason, not restoring the block and
 leaving the old one there as a second stale answer.
 
 **Cite upstream as `file:line` when mirroring it.** `src/c47/c47.c:271` at
-`b847c5844`, the `dynamicMenuItem = -1` declaration, is checkable against a sha; "upstream does this too" is not.
+`8e872462c`, the `dynamicMenuItem = -1` declaration, is checkable against a sha; "upstream does this too" is not.
 
 **Never explain an oddity into a convention.** If a sentence makes a strange
 thing sound intended, stop and check whether it is a bug - that sentence is

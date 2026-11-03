@@ -1,6 +1,6 @@
 # C47 Architecture
 
-Audit basis: upstream `b847c5844357165283aac7f1e046d294b6654f03`, 2026-10-22.
+Audit basis: upstream `8e872462c930f2575d2ffe34cfe20369fa4eca00`, 2026-11-03.
 
 A measured architecture analysis of the upstream C47 calculator application:
 what shape the code is in, why, and what that costs anyone changing it.
@@ -51,13 +51,13 @@ Measured at the audit basis:
 | `LAST_ITEM` | 3536 |
 | `extern` declarations in `c47.h` | 361 |
 | `DMCP_BUILD` uses / files | 438 / 45 |
-| `EXTRA_INFO_ON_CALC_ERROR` uses / files | 1824 / 176 |
+| `EXTRA_INFO_ON_CALC_ERROR` uses / files | 1830 / 176 |
 | headers in `src/c47` | 246 |
 | `PC_BUILD` uses | 813 |
-| `#if`/`#ifdef`/`#ifndef`/`#elif` | 2964 |
-| `src` `.c`/`.h` files / lines | 532 / 206322 |
+| `#if`/`#ifdef`/`#ifndef`/`#elif` | 2969 |
+| `src` `.c`/`.h` files / lines | 532 / 206561 |
 | DMCP / DMCP5 hal adapters | 4 each |
-| commits | 16286 |
+| commits | 16359 |
 | `OPTION_*` names in `defines.h` / sites elsewhere | 64 / 995 in 107 files |
 | `OPTION_*` defined: sim, DM42 pkg 1-4, DM42n | 62, 47/38/33/25, 61 |
 | `savedspace()` lines / `case` labels | 290 / 220 |
@@ -91,8 +91,8 @@ This document describes the upstream product. It is not a plan of record for it.
 A high-precision RPN scientific calculator descended from WP43, targeting the
 SwissMicros DM42 family. One library, several targets.
 
-Repository: 16286 commits since 2018-12-23, 41 contributors (`git shortlog -sn`),
-of whom the top five account for 13020 -- a small-core project with a long tail.
+Repository: 16359 commits since 2018-12-23, 42 contributors (`git shortlog -sn`),
+of whom the top five account for 13044 -- a small-core project with a long tail.
 
 | target | what it is |
 |---|---|
@@ -111,24 +111,24 @@ meson is the build; the 62-target `Makefile` wraps `meson setup` / `ninja`. 15
 ## 2. Repository map
 
 ```
-  947 src        328 res       749 docs       38 dep
+  948 src        328 res       752 docs       38 dep
   167 tools        5 subprojects
 ```
 
-`src` .c/.h only: 532 files / 206322 lines.
+`src` .c/.h only: 532 files / 206561 lines.
 
 ```
   area                             files    lines
-  src/c47/(root)                      81    78555   <- 44% of the library
+  src/c47/(root)                      81    78675   <- 44% of the library
   src/c47/mathematics                261    51777
   src/c47/solver                      18    11385
-  src/c47/c47Extensions               19     9889
+  src/c47/c47Extensions               19     9890
   src/c47-gtk                         11     9161
-  src/testSuite                        7     8690
-  src/c47/programming                 17     7720
+  src/testSuite                        7     8771
+  src/c47/programming                 17     7756
   src/c47/distributions               33     6833
   src/generateTestPgms                 1     4245
-  src/c47/ui                           6     4171
+  src/c47/ui                           6     4172
   src/t47                             14     4061
   src/c47/printing                     4     3470
   src/generateConstants                1     1186
@@ -143,19 +143,19 @@ meson is the build; the 62-target `Makefile` wraps `meson setup` / `ninja`. 15
   src/generated                        1       31
 ```
 
-The library `src/c47` is 478 files / 176867 lines, of which 232 are `.c` (231
+The library `src/c47` is 478 files / 177025 lines, of which 232 are `.c` (231
 compiled).
 
-415 of the 947 `src` files are not `.c`/`.h`: 372 `.txt` (mostly the corpus), 14
+416 of the 948 `src` files are not `.c`/`.h`: 373 `.txt` (mostly the corpus), 14
 `.xlsx`, 11 `meson.build`, 4 `.py`, and assorted `.rc`/`.md`/`.ld`/`.in`.
 
 Three directory names do not describe their contents:
 
 - **`core/` is 400 lines**: `freeList.c` (334) + `freeList.h` (66). An allocator,
   not a core.
-- **`ui/` is 6 files**: `matrixEditor.c` (2524), `tam.c` (1413), `tone.c` (38) and
-  headers. The user interface -- `screen.c` (7331), `display.c` (4261),
-  `keyboard.c` (5059), `softmenus.c` (4712), `statusBar.c` (1162) -- is in the
+- **`ui/` is 6 files**: `matrixEditor.c` (2524), `tam.c` (1414), `tone.c` (38) and
+  headers. The user interface -- `screen.c` (7384), `display.c` (4220),
+  `keyboard.c` (5081), `softmenus.c` (4712), `statusBar.c` (1162) -- is in the
   root.
 - **`hal/` is 5 headers and zero `.c`**. That one is deliberate (s5).
 
@@ -165,14 +165,14 @@ in an 81-file flat root with no subdirectory for display, input, persistence or
 state, though each exists as a concept and each has several files.
 
 ```
-  7331 screen.c        2778 defines.h       1590 stringFuncs.c
-  5541 items.c         2675 registers.c     1426 curveFitting.c
-  5059 keyboard.c      2643 registerValueConversions.c
-  4712 softmenus.c     2569 config.c        1385 assign.c
-  4261 display.c       2174 plotstat.c      1335 charString.c
+  7384 screen.c        2779 defines.h       1590 stringFuncs.c
+  5541 items.c         2676 registers.c     1426 curveFitting.c
+  5081 keyboard.c      2644 registerValueConversions.c
+  4712 softmenus.c     2569 config.c        1388 assign.c
+  4220 display.c       2192 plotstat.c      1335 charString.c
   3724 items.h         1669 saveRestoreBackup.c
-  3515 saveRestoreCalcState.c              1327 dateTime.c
-  2799 bufferize.c
+  3559 saveRestoreCalcState.c              1327 dateTime.c
+  2819 bufferize.c
 ```
 
 `src/index spreadsheet/` (16 files, a space in the directory name) holds the
@@ -205,15 +205,15 @@ and every upward call is one of the violations catalogued in Section 8.3.
 | 6 | mathematics | the four type-dispatch tables | `mathematics/addition.c:10` |
 | 7 | derived numerics | statistical sums, unit tables | `stats.c`, `conversionUnits.c` |
 | 8 | program store | program memory, `labelList`, `programList` | `programming/manage.c:100` |
-| 9 | value formatting | `displayFormat*`, grouping | `display.c:228` `real34ToDisplayString` |
-| 10 | screen rendering | `lcd_buffer`, cursor, status bar | `screen.c:6504` `refreshScreen` |
+| 9 | value formatting | `displayFormat*`, grouping | `display.c:229` `real34ToDisplayString` |
+| 10 | screen rendering | `lcd_buffer`, cursor, status bar | `screen.c:6557` `refreshScreen` |
 | 11 | dispatch and input | `indexOfItems[]`, `calcMode`, `tam` | `items.c:243` `reallyRunFunction` |
-| 11 | program execution | subroutine frames, local flags | `lblGtoXeq.c:784` `executeOneStep` |
+| 11 | program execution | subroutine frames, local flags | `lblGtoXeq.c:791` `executeOneStep` |
 | 11 | solvers and equations | `currentSolver*`, `allFormulae` | `solver/solve.c:70` `fnSolve` |
 | 12 | application | file formats, config | `saveRestoreBackup.c:246` `saveCalc` |
 
 Levels 9 to 11 are one block in practice, not three. `display.c` and `screen.c`
-are mutually recursive (`display.c:4204` against `screen.c:2281`), as are
+are mutually recursive (`display.c:4163` against `screen.c:2334`), as are
 `screen.c` and `softmenus.c`, and `screen.c` and `items.c`. They are listed
 apart because that is the shape a split would take, not because the split exists.
 
@@ -222,7 +222,7 @@ apart because that is the shape a split would take, not because the split exists
 - **Number entry and alpha entry are one component.** They share a buffer, and
   `c47.c:127` says so: `char *aimBuffer; // aimBuffer is also used for NIM`.
   `addItemToBuffer` routes AIM, TAM, NIM and MIM from one if/else chain
-  (`bufferize.c:456`).
+  (`bufferize.c:479`).
 - **The matrix type and the matrix editor are one component.**
   `mathematics/matrix.h:230-232` declares `showMatrixEditor`, `mimEnter` and
   `mimAddNumber`, all implemented in `ui/matrixEditor.c`. A maths header exports
@@ -295,7 +295,7 @@ Every translation unit sees every declaration. Consequences:
 1. **No encapsulation exists to violate.** Any function in any file may read or
    write any of the 331 globals. Who mutates `calcMode`, `lastFunc` or
    `systemFlags` is answerable only by repository-wide grep.
-2. **Every header edit rebuilds the library.** `defines.h` takes 284 commits a
+2. **Every header edit rebuilds the library.** `defines.h` takes 285 commits a
    year (s8); each invalidates all 231 TUs.
 3. **Unit-test isolation is impossible by construction.** A leaf function's header
    drags in `c47.h`, which links the world. The end-to-end test strategy (s8) is a
@@ -342,7 +342,7 @@ Three costs follow:
   new command touches `items.c`, `items.h` and `defines.h`. Merge contention
   there is structural.
 `tamMinMax` is two fields in one `uint16_t`: the minimum in the top 2 bits, the
-maximum in the low 14 (`TAM_MAX_BITS` and `TAM_MAX_MASK`, `defines.h:1227-1228`).
+maximum in the low 14 (`TAM_MAX_BITS` and `TAM_MAX_MASK`, `defines.h:1228-1229`).
 The invariant it states is that **a command runs only with a parameter inside
 that range**, and the range is a property of the item, not of whoever supplies
 the parameter. Four suppliers read it, and they are not the same code:
@@ -475,7 +475,7 @@ The last five carry the types in declarations rather than definitions -
 seven.
 
 `screen.c:194` defines `gboolean drawScreen(GtkWidget *widget, cairo_t *cr,
-gpointer data)`; `screen.c:579` `refreshLcd`; `timer.c:104` `refreshTimer`. These
+gpointer data)`; `screen.c:632` `refreshLcd`; `timer.c:104` `refreshTimer`. These
 are GTK callbacks defined **inside the library**, not in `src/c47-gtk/`. The
 library is not platform-independent code calling a HAL; it is a
 preprocessor-multiplexed superset of all platforms that also has a HAL. The HAL
@@ -493,11 +493,11 @@ library links GTK -- including the one whose purpose is not to have a GUI.
 Measured over `src/c47`:
 
 ```
-  #if / #ifdef / #ifndef / #elif directives        2964      (~1 per 60 lines)
+  #if / #ifdef / #ifndef / #elif directives        2969      (~1 per 60 lines)
   PC_BUILD                     813 uses in  61 files
   DMCP_BUILD                   438 uses in  45 files
     -> union 69 distinct files; 37 contain BOTH
-  EXTRA_INFO_ON_CALC_ERROR    1824 uses in 176 files   (37% of the library)
+  EXTRA_INFO_ON_CALC_ERROR    1830 uses in 176 files   (37% of the library)
   TESTSUITE_BUILD               47 uses in  15 files
   SIMULATOR_ON_SCREEN_KEYBOARD  12 uses in   2 files
   HARDWARE_MODEL                18 uses in   4 files
@@ -669,7 +669,7 @@ for e in json.load(open("build.dmcp.p1/compile_commands.json")):
 ## 8. Tests, CI and change
 
 **The corpus is data-driven and this is a genuine strength.** `src/testSuite` is
-378 files: **369 `.txt`** (the corpus and `testSuiteList.txt`), 6 `.c`, a `.py`,
+379 files: **370 `.txt`** (the corpus and `testSuiteList.txt`), 6 `.c`, a `.py`,
 a header, a `meson.build`; [04-testing.md](04-testing.md) owns the count. Tests
 are declarative:
 
@@ -702,7 +702,7 @@ matrix editor's last cell, the SHOW string, a TSV row and the printer stream
 carry; `grep -lE '^Out:.*\b(DSX|DLX|DLA|MEC|DV[XYZT]|XFNS|TSX|PRX)='
 src/testSuite/tests/*.txt` lists the files. Text is not pixels: glyph placement,
 the status bar, the softmenus and every other path through `screen.c` /
-`display.c` / `statusBar.c` / `softmenus.c` -- 17466 lines, all hot -- have no
+`display.c` / `statusBar.c` / `softmenus.c` -- 17478 lines, all hot -- have no
 assertion, and a regression there passes CI.
 
 **Churn** (12-month window to the audit basis; `git log --no-merges
@@ -713,17 +713,17 @@ files excluded: a 176-file "Error: drop the unused register argument", two
 "Save bytes in flash"):
 
 ```
-  commits touching src/c47      2021   (5 sweeps)
-  file-touches, sweeps excluded  5881
-  cold (0 non-sweep commits)  109 of 478 = 23%
+  commits touching src/c47      2022   (5 sweeps)
+  file-touches, sweeps excluded  5872
+  cold (0 non-sweep commits)  108 of 478 = 23%
     hottest  5% of files (24) = 48% of churn
     hottest  8% of files (38) = 58% of churn
     hottest 20% of files (96) = 79% of churn
 
-  317 items.c        159 mathematics/matrix.c    116 config.c
-  289 softmenus.c    157 items.h                  94 keyboard.c
-  284 defines.h      130 saveRestoreCalcState.c   93 display.c
-  250 screen.c
+  313 items.c        155 items.h                 116 config.c
+  287 softmenus.c    146 mathematics/matrix.c     94 display.c
+  285 defines.h      131 saveRestoreCalcState.c   94 keyboard.c
+  252 screen.c
 ```
 
 The threshold is not load-bearing: moving the sweep cut-off from 100 to no
@@ -774,14 +774,14 @@ defines them) gives whole-program truth:
   CCD                                 51754
   ACD                                 224.0      (97% of the library)
   NCCD                                32.33
-  globals defined by >1 object       0 of 3293
+  globals defined by >1 object       0 of 3294
 ```
 
 **C47 is one cycle of 224 files.** ACD 224.0 means the average file transitively
 depends on 224 of 231. NCCD 32.33 is thirty-two times a balanced binary tree of the
 same size -- the signature of one dominant cycle, not of untidiness.
 
-The symbol space is clean: 3293 globals, none defined twice. C47's problem is not
+The symbol space is clean: 3294 globals, none defined twice. C47's problem is not
 ambiguity about who owns what; it is that everyone can reach everyone.
 
 The seven files outside the cycle are the proof rather than the exception:
@@ -864,7 +864,7 @@ classifies the allocator as a user-interface component.
 `displayCalcErrorMessage` renders nothing. Its success path is three assignments
 -- `lastErrorCode`, `errorMessageRegisterLine`, `screenUpdatingMode`
 (`error.c:304-306`) -- and the message is painted much later by
-`_refreshRegisterLine` (`screen.c:3652`), which is why the name misleads. But the
+`_refreshRegisterLine` (`screen.c:3705`), which is why the name misleads. But the
 same translation unit holds `displayBugScreen` (`error.c:422`), a real renderer:
 it writes `calcMode`, calls `hideCursor`, `lcd_fill_rect` (`error.c:435`) and
 `showString` (`error.c:438`). The two validation-failure paths of
@@ -876,7 +876,7 @@ and the two halves share nothing but `errorMessage`. Splitting the file is the
 cheapest structural cut available.
 
 **The cycle is not only calls.** `temporaryInformation` is a return channel made
-of a global: 56 files write it and 13 read it - `display.c`, `keyboard.c`,
+of a global: 56 files write it and 15 compare it - `display.c`, `keyboard.c`,
 `screen.c` and others deciding what to draw. `lastErrorCode` works the same way -- error
 flag, control-flow gate and render input on one `uint8_t`. No call goes upward;
 a value does. A call-graph tool cannot see this, which is why "97% is one SCC"
@@ -951,23 +951,23 @@ leaves `maths`: two downward edges, and two upward ones.
 
 | edge | proof |
 |---|---|
-| keyboard -> items | `keyboard.c:2327` `runFunction(item)` |
+| keyboard -> items | `keyboard.c:2348` `runFunction(item)` |
 | items -> the command | `items.c:415` `indexOfItems[func].func(param)` |
 | items -> buf | `items.c:716` `tamEnterMode(func)` |
-| prog -> items | `programming/lblGtoXeq.c:815` |
+| prog -> items | `programming/lblGtoXeq.c:822` |
 | maths -> registers | `mathematics/addition.c:68` |
 | maths -> error | `mathematics/addition.c:47` |
 | registers -> memory | `registers.c:640` `allocC47Blocks` |
-| screen -> display | `screen.c:2281` `real34ToDisplayString` |
+| screen -> display | `screen.c:2334` `real34ToDisplayString` |
 | buf -.-> items | `ui/tam.c:219` `reallyRunFunction` |
 | convu -.-> items | `conversionUnits.c:797` `runFunction` |
 | maths -.-> softmenus | `mathematics/matrix.c:1665` |
 | maths -.-> screen | `mathematics/prime.c:824` |
-| display -.-> screen | `display.c:4204` |
+| display -.-> screen | `display.c:4163` |
 | registers -.-> display | `registers.c:1832` |
 | error -.-> screen | `error.c:438` `showString` |
 | charstring -.-> error | `charString.c:311` `displayBugScreen` |
-| temporaryInformation | written `display.c:3335`, read `charString.c:242` |
+| temporaryInformation | written `display.c:3294`, read `charString.c:242` |
 
 **What a cut would cost.** The upward edges are not evenly spread; they fall into
 a few classes, and one of them carries most of the weight:
@@ -1063,12 +1063,12 @@ measurement of c43.
 | HAL as function-pointer struct, link-time substitution | swap the adapter without recompiling | `#if DMCP_BUILD` forks inside `hal/gui.h`, `hal/lcd.h` | **FAIL** |
 | Dependency inversion | the app defines the port | the port IS `dmcp.h`; other targets emulate the DM42 | **FAIL** |
 | Application layer hardware-agnostic | no toolkit types above the HAL | `gboolean`/`GtkWidget*`/`cairo_t*` in 13 library files | **FAIL** |
-| Features not switched at compile time | runtime flags / plugins | 2964 conditionals; but see below - this one is the product, not a defect | **N/A** |
+| Features not switched at compile time | runtime flags / plugins | 2969 conditionals; but see below - this one is the product, not a defect | **N/A** |
 | Feature profile independent of the platform | pick the feature set and the target separately | the package ladder is nested inside `#if defined(DMCP_BUILD)`, so no host build carries one (s7.2) | **FAIL** |
 | Every shipped configuration built, and tested | each one has a lane | `dist_dmcp` builds `DMCP_PACKAGE=4` only, and the corpus runs the simulator's profile (s7.1) | **FAIL** |
 | Build-input provenance diffable | text sources | keyboard layout + CONFIG defaults in binary `.xlsx` | **FAIL** |
 | Table-driven dispatch | data, not switch forests | `indexOfItems[]`, 3537 slots | **PASS**, exemplary |
-| Tests as data | corpus over code | 368 corpus `.txt` vs 6 `.c` runner | **PASS**, exemplary |
+| Tests as data | corpus over code | 369 corpus `.txt` vs 6 `.c` runner | **PASS**, exemplary |
 | Every target built in CI | no untested branch | macOS/Linux/Windows/dmcp/dmcp5/dmcp5r47/testSuite; not `dist_dmcpr47` | **PASS** |
 | Generated artefacts reproducible | one source of truth | generators are targets, but outputs are also checked in and nothing diffs them; some inputs are `.xlsx` | **WEAK** |
 
@@ -1263,7 +1263,7 @@ inventing a metric. The gap is that no one runs them.
 | **Counting `OPTION_*` switches by reading `defines.h`** | a name is written several times - declared, then `#define`d or `#undef`ed again in each package block - and the count a build sees is the preprocessor's, not the file's | 219 `#define`/`#undef` lines over 64 distinct names; expand with `gcc -E -dM` (A.2) |
 | **Assuming a cross build cross-compiles everything in it** | the generators are `native: true`, so a package build dir holds two compilers and two option sets | `softmenuCatalogs.h` inside `build.dmcp.p1` is built by `cc -DPC_BUILD` (s7.4) |
 | **Churn without excluding sweep commits** | a 185-file "White space changes" touches everything | the cold share moves, 23% to 22% at the audit basis; the shape holds, but only with the sweeps named |
-| **File size as a signal** | the megafiles are the hot files; size is upstream's shape, not the defect | `screen.c` at 7331 lines is not the problem; the cycle is |
+| **File size as a signal** | the megafiles are the hot files; size is upstream's shape, not the defect | `screen.c` at 7384 lines is not the problem; the cycle is |
 | **ACD across differently-sized codebases** | it scales with N | use NCCD |
 
 **Rule: ask the build first.** Every wrong number produced while preparing this
@@ -1308,21 +1308,22 @@ document came from reconstructing something the build had already computed.
 | hal adapters | `src/testSuite/hal/*.c` (5); `src/c47-gtk/hal/*.c` (6, `printerWindow.c` behind `print_ir.c`); `src/c47-dmcp{,5}/hal/*.c` (4 each) |
 | hal is the DMCP API | `src/c47/hal/lcd.h:26-28` |
 | glib in the hal | `src/c47/hal/lcd.h:38` `extern gboolean ui_is_active;` |
-| gtk inside the library | 13 files; `c47.h`, `screen.c:194,579`, `screen.h`, `timer.c:104`, `timer.h`, `programming/input.c:87`, `hal/lcd.h`, `keyboard.c/.h`, `calcMode.c:27`, `typeDefinitions.h:863`, `c47Extensions/keyboardTweak.c/.h` |
+| gtk inside the library | 13 files; `c47.h`, `screen.c:194,632`, `screen.h`, `timer.c:104`, `timer.h`, `programming/input.c:87`, `hal/lcd.h`, `keyboard.c/.h`, `calcMode.c:27`, `typeDefinitions.h:863`, `c47Extensions/keyboardTweak.c/.h` |
 | testSuite links gtk | `src/testSuite/meson.build` `dependencies: [gtk_dep, gmp_dep, m_dep]`; `testSuite.c:48` `GtkWidget *screen;` |
-| conditionals | `grep -rhoE '^\s*#\s*(if\|ifdef\|ifndef\|elif)' src/c47 --include=*.c --include=*.h` = 2964; PC_BUILD/DMCP_BUILD union = 69 files, 37 both |
+| conditionals | `grep -rhoE '^\s*#\s*(if\|ifdef\|ifndef\|elif)' src/c47 --include=*.c --include=*.h` = 2969; PC_BUILD/DMCP_BUILD union = 69 files, 37 both |
 | item_t | `typeDefinitions.h:620-632`; `func` at `:621`; `LAST_ITEM 3536` at `items.h:3664` = 3537 slots; table `items.c:1911-5541` |
 | the 937 stubs | `items.c:800-1741`, 942 lines; guard `#if defined(GENERATE_CATALOGS) \|\| defined(GENERATE_TESTPGMS)`; `src/generateCatalogs/meson.build:4` passes `-DGENERATE_CATALOGS` |
 | dispatch reach | the table's `func` symbols resolve to 207 of 230 files |
 | header cycle | `c47.h:118,163` -> `solver/solver.h:12` -> `solver/finite_differences.h:5` -> `c47.h` |
-| link graph | `nm` over `build.sim/src/c47-gtk/c47.p/` (250 objects, the 231 named `.._c47_*.o`): 2571 edges; 224/231 in one SCC; CCD 51754; ACD 224.0; NCCD 32.33; 3293 globals, 0 duplicated |
+| link graph | `nm` over `build.sim/src/c47-gtk/c47.p/` (250 objects, the 231 named `.._c47_*.o`): 2571 edges; 224/231 in one SCC; CCD 51754; ACD 224.0; NCCD 32.33; 3294 globals, 0 duplicated |
 | no object partition | 231 objects for the 231 compiled `.c` -- one per compiled source |
 | the maths cycle | `addition.c --trimLeadingSpace--> stringFuncs.c --addition--> addition.c` (two edges, at the audit basis) |
 | compute is clean | 152 of 158 `.c` in mathematics/distributions/logicalOps/core touch no true-UI symbol; the six exceptions are `int.c`, `matrix.c`, `prime.c`, `rdp.c`, `round.c`, `rsd.c` |
 | base traps | `linkgraph.py` symbol edges: `charString.c` in=49 out=6; `error.c` in=175 out=9; `flags.c` in=137 out=12 |
+| the data channel | `git grep -lE 'temporaryInformation\s*=[^=]' -- src/c47` = 56 files write it; `git grep -lE 'temporaryInformation\s*(==\|!=)\|switch\s*\(\s*temporaryInformation' -- src/c47` = 15 compare it |
 | split effect | removing the dispatch edges: 224 -> 124 trapped; ACD 224.0 -> 125.2; NCCD 32.33 -> 18.06 |
 | churn | 12mo window, existing paths, 5 sweeps >100 files excluded; stable for thresholds 100-400 |
-| corpus | `src/testSuite`: 369 `.txt` (368 corpus files and `testSuiteList.txt`), 6 `.c` |
+| corpus | `src/testSuite`: 370 `.txt` (369 corpus files and `testSuiteList.txt`), 6 `.c` |
 | CI | `.gitlab-ci.yml` 410 lines; jobs macOS/Linux/Windows/dmcp/dmcp5/dmcp5r47/testSuite/codeDocs and the `docs-*` jobs |
 | build | 15 `meson.build`; `Makefile` (62 targets) wraps `meson`/`ninja` |
 | the three configuration switches | `CALCMODEL` `defines.h:35` (39 sites, 10 files); `-DPC_BUILD` / `-DDMCP_BUILD` `meson.build:12,40`; `DMCP_PACKAGE` `Makefile:24`, `meson.build:42-45`, ladder `defines.h:159-166` |
@@ -1333,4 +1334,4 @@ document came from reconstructing something the build had already computed.
 | generators are native | `compile_commands.json` in `build.dmcp.p1`: `generateCatalogs.c` under `cc -DPC_BUILD`, `src/c47/items.c` under `arm-none-eabi-gcc -DDMCP_BUILD -DDMCP_PACKAGE=1` |
 | `src/generated/` shadows the build dir | `src/c47/meson.build:248` `include_directories('.', '../generated')`; in the same compile line `-I../src/generated` precedes `-Isrc/generateCatalogs` and `-Isrc/generateConstants`; `Makefile:118-122` installs the simulator's copies there |
 | xlsx build inputs | `.gitlab-ci.yml:140-141` builds `xlsxio` to convert `sortingOrder.xlsx`; `src/index spreadsheet/` (16 files, spaces in the name) |
-| scale | `git rev-list --count` = 16286; `git shortlog -sn` = 41 authors; first commit 2018-12-23 |
+| scale | `git rev-list --count` = 16359; `git shortlog -sn` = 42 authors; first commit 2018-12-23 |
