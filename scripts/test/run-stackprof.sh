@@ -81,6 +81,11 @@ PAYLOAD_ROOTS=(fnSin fnMod fnSqrt fnEigenvalues fnPem)
 # is the trace/error-display tail, live only while tracing, which would otherwise
 # merge every numeric kernel into a single cycle.
 CUTS=(execProgram printTrace)
+# stackprof.py fails on a cut the build does not link, so a renamed cut cannot
+# drop out unseen. DM42 package 1 undefines OPTION_IR_PRINTING in
+# src/c47/defines.h and links no printTrace, so it takes execProgram alone;
+# nothing here checks that it still links none.
+DM42_PKG1_CUTS=(execProgram)
 
 failures=0
 verified_isas=0
@@ -153,6 +158,7 @@ verify_isa() {
 
 # Profile one shipped build: chains against their ceilings, largest frames, and
 # the worst reachable stack per payload root with the recursion cut declared.
+# The arguments after the binary are the cuts.
 profile() {
     local label="$1" objdump="$2" build="$3" band="$4" binary="$5"
     shift 5
@@ -163,7 +169,7 @@ profile() {
         --elf "$elf" --objdump "$objdump" --target "$label" \
         --chains "$BASELINE" --band "$band" --top 10 \
         --json "$LOG_DIR/stackprof-$label.json" \
-        "${CUTS[@]/#/--cut=}" "${PAYLOAD_ROOTS[@]/#/--root=}" || rc=$?
+        "${@/#/--cut=}" "${PAYLOAD_ROOTS[@]/#/--root=}" || rc=$?
     case "$rc" in
         0) harness_log "$label: within every ceiling" ;;
         1)
@@ -216,18 +222,20 @@ main() {
 
         harness_log "DM42: task-stack budget $DM42_BAND B (arena less the pool, shared with GMP); MSP handler band $DM42_MSP_BAND B"
         harness_log "--- per-platform profiles, shipped flags ---"
-        local pkg
+        local pkg cuts
         for pkg in "${DM42_PACKAGES[@]}"; do
+            cuts=("${CUTS[@]}")
+            [[ "$pkg" == 1 ]] && cuts=("${DM42_PKG1_CUTS[@]}")
             if build_tree "DM42-pkg$pkg" "build.dmcp.p$pkg" dmcp \
                 "--cross-file=$arm_cross" -DDMCPVERSION=dmcp -DDMCP_PACKAGE="$pkg" \
                 -DDECNUMBER_FASTMUL=true -DCI_COMMIT_TAG= -Dmem=false; then
-                profile "DM42-pkg$pkg" "$ARM_OBJDUMP" "build.dmcp.p$pkg" "$DM42_BAND" C47.elf
+                profile "DM42-pkg$pkg" "$ARM_OBJDUMP" "build.dmcp.p$pkg" "$DM42_BAND" C47.elf "${cuts[@]}"
             fi
         done
 
         if build_tree DM42n build.dmcp5 dmcp5 \
             "--cross-file=$arm5_cross" -DDMCPVERSION=dmcp5 -DDECNUMBER_FASTMUL=true -DCI_COMMIT_TAG=; then
-            profile DM42n "$ARM_OBJDUMP" build.dmcp5 "$DM42N_BAND" C47.elf
+            profile DM42n "$ARM_OBJDUMP" build.dmcp5 "$DM42N_BAND" C47.elf "${CUTS[@]}"
         fi
 
         # The simulator's C stack is the host thread's, so its band is a host
@@ -243,7 +251,7 @@ main() {
         fi
         if build_tree sim build.stackprof.sim sim \
             --buildtype=custom -DCI_COMMIT_TAG= -DDECNUMBER_FASTMUL=true; then
-            profile sim "$HOST_OBJDUMP" build.stackprof.sim "$sim_band" c47
+            profile sim "$HOST_OBJDUMP" build.stackprof.sim "$sim_band" c47 "${CUTS[@]}"
         fi
 
         if [[ "$failures" -gt 0 ]]; then
