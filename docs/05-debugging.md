@@ -651,15 +651,12 @@ Four hard-won points:
   than a typical local install. A locally-regenerated baseline is missing
   runner-only sites and the gate fails.
 
-Current baseline: `valgrind-baseline.txt` (2) - all uninitialised-value reads. No
+Current baseline: `valgrind-baseline.txt` (1) - an uninitialised-value read. No
 leak is baselined: definitely/indirectly lost stay **zero** because c47 is
 malloc-clean (it sub-allocates from its own pool), and the one possibly-lost
 block in the run belongs to the harness, not the product. Any new c47 site is a
 real finding. The baseline is **line-number keyed** against a moving upstream - a
-legitimate upstream edit that shifts lines fails the gate until refreshed. The
-matrix-editor block also moves without any edit to the editor: those reads take
-bytes no code in the case wrote, so which sites fire, and at which lines,
-follows upstream changes to earlier corpus files and to the formatting code. That
+legitimate upstream edit that shifts lines fails the gate until refreshed. That
 is the intended cost of a strong regression gate, and it is a cost worth paying
 only for sites c47 owns, which is why the harness's own allocation is not one
 of them.
