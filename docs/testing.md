@@ -1,6 +1,6 @@
 # Testing c43
 
-Audit basis: upstream `8e872462c930f2575d2ffe34cfe20369fa4eca00`, 2026-11-03.
+Audit basis: upstream `902dd5f741f7ccecc7a52d073980601f4bf300e9`, 2026-11-27.
 
 Every citation and count was re-read against that commit, and the behavioural
 claims were re-run on a build of it: `make test` (passes clean, GMP owns 0
@@ -10,9 +10,8 @@ that: the coverage percentages in Section 5, whose measurement method was never
 recorded, and the anecdotes in Sections 6 and 7, which describe past incidents
 and leave no artifact to check.
 
-Three subjects are read against `dbc5cb45b`, earlier than the basis, and say so
-where they appear: what `nim` does after an engine abort (Section 2), and the
-four-way UI-lane run and the `CAT_NONE` softkey route (Section 3).
+One subject is read against `dbc5cb45b`, earlier than the basis, and says so
+where it appears: what `nim` does after an engine abort (Section 2).
 
 How to drive the calculator and how to write a test that actually tests.
 
@@ -31,7 +30,7 @@ make test     # builds the testPgms fixture, then runs the corpus - SERIAL ONLY,
 ```
 
 `make test -j` corrupts itself: the target's prerequisites are `clean build.sim
-testPgms` (`Makefile:164`) and under `-j` they run concurrently, so `clean`
+testPgms` (`Makefile:168`) and under `-j` they run concurrently, so `clean`
 deletes directories meson is mid-regenerate in - the failure is a meson
 `FileNotFoundError`, not a test result.
 
@@ -40,7 +39,7 @@ against. The target depends on `testPgms` and generates the fixture first;
 run the binary without it and the corpus reports failures that are fixture
 artifacts, not defects (Section 5). `make test` prints the `NUMBER OF TESTS`
 line from `build.sim/meson-logs/testlog.txt` once `ninja test` passes
-(`Makefile:166`); on a failure the summary and the failing cases are in that log
+(`Makefile:170`); on a failure the summary and the failing cases are in that log
 only. Read the count there rather than one written down here - it moves with
 upstream.
 
@@ -91,15 +90,15 @@ GTK blitter, which is how `SNAP` works with no window. `./c47 --headless` and
 DSL presses keys headlessly too (Section 3).
 
 **A softmenu can be opened and hashed headlessly**, so the gap above is a gap,
-not a constraint. Measured at the audit basis on 2026-11-03, identical on a
+not a constraint. Measured at the audit basis on 2026-11-27, identical on a
 desktop display and under `xvfb-run`, first 16 hex digits of each bitmap's
 SHA-256:
 
 ```bash
-./t47 --reset --exec 'press "@k 32"; snap s_base'             # f3ab8680d078c228
-./t47 --reset --exec 'press "@k 32"; menu STAT; snap s_stat'  # 4586642c585f923d
-./t47 --reset --exec 'press "@k 32"; menu PROB; snap s_prob'  # 3f558914cd3bb5ca
-./t47 --reset --exec 'press "@k 32"; menu MATX; snap s_matx'  # 4b0d062d0416d066
+./t47 --reset --exec 'press "@k 32"; snap s_base'             # 9a59d4ed00dd9622
+./t47 --reset --exec 'press "@k 32"; menu STAT; snap s_stat'  # b8d141a22add729d
+./t47 --reset --exec 'press "@k 32"; menu PROB; snap s_prob'  # 26c0aff324dee6af
+./t47 --reset --exec 'press "@k 32"; menu MATX; snap s_matx'  # f13f47e72e8035a3
 ```
 
 Four distinct hashes: the menu really is rendered into the buffer, and a wrong
@@ -108,7 +107,7 @@ uses for plots, so covering the softmenus is a corpus or UI-lane test to write,
 not a missing capability. **Clear the start-up splash first** - the `press
 "@k 32"` (EXIT) above. A `--reset` run still shows it when the script starts,
 and it prints the version, the build date and the commit, so a snap taken over it
-hashes differently on every build; with the EXIT, `b847c5844` and the audit basis
+hashes differently on every build; with the EXIT, `8e872462c` and the audit basis
 give the four hashes above on the same day. The status bar's date is in every
 snap either way, so a reference hash holds for one day. Pin the upstream commit
 too - a font or blitter change moves every hash at once. A `t47`
@@ -125,7 +124,7 @@ least realistic one that can reach the bug.
 ```bash
 cd ~/_git/c43
 meson setup build.sim --buildtype=custom -DRASPBERRY=`tools/onARaspberry` -DDECNUMBER_FASTMUL=true
-ninja -C build.sim src/c47/vcs.h                       # ALWAYS first (debugging Section 12)
+ninja -C build.sim src/c47/vcs.h                       # ALWAYS first (debugging.md Section 12)
 ninja -C build.sim src/testSuite/testSuite
 ./build.sim/src/testSuite/testSuite src/testSuite/tests/testSuiteList.txt
 ```
@@ -162,7 +161,7 @@ beside `tempConv.txt`.
   directives and omits `Item:`, `Timer:`, `TIMERON:` and `TIMEROFF:`, so a
   reader who trusts it as the whole grammar concludes those do not exist.
   `processLine()`
-  (`testSuite.c:8149-8253`) is the authority on directives, and it handles eleven:
+  (`testSuite.c:8555-8659`) is the authority on directives, and it handles eleven:
   `Func:`, `Item:`, `In:`, `Out:`, `Desc:`, `Desc_prefix:`, `Desc_suffix:`,
   `Acc:`, `Timer:`, `TIMERON:` and `TIMEROFF:`. `FARG=n` is the `uint16_t` passed to the
   function. `PGM="Name"` selects a global label for `Func: fnExecute`.
@@ -192,46 +191,46 @@ beside `tempConv.txt`.
   outside that scheme** - `setParameter` calls `abortTest()` inline - which is
   what the misattribution above is about.
 - `Func:` resolves against the `funcTestNoParam[]` whitelist
-  (`testSuite.c:141-797`), **not** the item catalog - see the coverage section of [debugging.md](debugging.md).
-- `Item:` (`itemToCall`, `testSuite.c:7993`) drives the **real dispatch chain**
+  (`testSuite.c:154-821`), **not** the item catalog - see the coverage section of [debugging.md](debugging.md).
+- `Item:` (`itemToCall`, `testSuite.c:8399`) drives the **real dispatch chain**
   (`reallyRunFunction`), unlike `Func:` which calls the handler directly. It
   accepts an `ITM_` name resolved by parsing `src/c47/items.h` at runtime, so it
   cannot go stale. Prefer `Item:` when the undo/stack-lift wrapper is part of
   what you are testing.
 - **`Item:` passes the catalog's own parameter; `Func:` does not.** The two arms
-  at `testSuite.c:7833` and `:7839` are `funcToTest(functionParameter)` against
+  at `testSuite.c:8239` and `:8245` are `funcToTest(functionParameter)` against
   `reallyRunFunction(functionIndex, indexOfItems[functionIndex].param)`. A bare
-  `Func:` line leaves `functionParameter` at **`NOPARAM` (9876, `items.h:3667`)**,
+  `Func:` line leaves `functionParameter` at **`NOPARAM` (9876, `items.h:3668`)**,
   which is not a value any catalog item passes. Where the parameter selects
   behaviour, that reaches only the branch 9876 happens to fall into, and where it
   is read as data the function is handed 9876 as the datum. Set it explicitly
-  with `In: FARG=n` (`testSuite.c:4890`) or `Func: name(n)`
-  (`testSuite.c:7894`) - both write the same variable - or use `Item:` and get
+  with `In: FARG=n` (`testSuite.c:5296`) or `Func: name(n)`
+  (`testSuite.c:8300`) - both write the same variable - or use `Item:` and get
   the catalog value for free.
 - **A value is compared to 30 significant digits by default, not 34.** The floor
   is `requiredSignificantDigits`; a mismatch is reported only when
-  `correctSignificantDigits` falls below it (`testSuite.c:5909`, returned at
-  `:5927`). So unless a file raises the floor, the last four digits of a 34-digit
+  `correctSignificantDigits` falls below it (`testSuite.c:6315`, returned at
+  `:6333`). So unless a file raises the floor, the last four digits of a 34-digit
   expectation are documentation, not assertion: a result wrong only in those
   digits passes. The floor applies to register-value comparisons only: the text
   checks `RXT`, `RXTP`, `DSX`, `DV<X..T>`, `DLX`, `MEC` and `XFNW` compare every
   character. Three things set it:
   - `DEFAULT_CORRECT_SIGNIFICANT_DIGITS` (`testSuite.c:16`) is 30, and is
-    restored at the top of every file (`:8275`).
+    restored at the top of every file (`:8681`).
   - `Acc: <n>` (or `ACC: <n>`) on a line of its own sets the floor for every case
-    that follows in that file (`testSuite.c:8207`). Fifty-six files set one,
-    to 34 or back to 30, some more than once; `git grep -il '^acc:'` lists them.
+    that follows in that file (`testSuite.c:8613`). Files set one to 34 or back
+    to 30, some more than once; `git grep -il '^acc:'` lists them.
   - `ACC=<n>` as a space-delimited token on an `Out:` line sets the floor for
-    that line alone (`outAccuracyFloor`, `testSuite.c:7730`). The spelling
+    that line alone (`outAccuracyFloor`, `testSuite.c:8136`). The spelling
     `ACC=<n>:<OPTION_NAME>` lowers it only in a build that does not compile
     `OPTION_NAME` in, so a full-precision build keeps the full gate; the name
-    must appear in `accuracyOptionNames[]` (`testSuite.c:7681`) or the case
+    must appear in `accuracyOptionNames[]` (`testSuite.c:8087`) or the case
     aborts.
 
   A real or complex reference is not compared as typed.
-  `expectedReferenceToReal34()` (`testSuite.c:5872`) reads it at 75 digits and
+  `expectedReferenceToReal34()` (`testSuite.c:6278`) reads it at 75 digits and
   rounds it to the significant digits in force - `SD`, or 34 when that is 0 - the
-  way the firmware rounds a result, and `relativeErrorReal34()` (`:5879`) rounds
+  way the firmware rounds a result, and `relativeErrorReal34()` (`:6285`) rounds
   the register under test the same way before comparing. So write a golden at
   more than 34 digits rather than rounding it by hand, and know that **under
   `In: SD=n` with n below 34 both sides are cut to n digits first**: measured at
@@ -246,9 +245,9 @@ beside `tempConv.txt`.
   `CAT_SYFL` entry whose `itemCatalogName` matches, so any system flag is
   writable directly - `FL_TRL0`, `FL_ENGOVR`, `FL_FRACT`. A name that resolves to
   nothing calls `abortTest()`: `FL_SIGZEROS` and `FL_SIG0` are not catalog names
-  (the flag `FLAG_SIGZEROS` is catalogued as `TRL0`, `items.c:4253`) and abort
+  (the flag `FLAG_SIGZEROS` is catalogued as `TRL0`, `items.c:4262`) and abort
   their case. A flag whose catalog name is a glyph is written by number,
-  `FL_0x803D` (`testSuite.c:4851`). Thirteen spellings have explicit branches -
+  `FL_0x803D` (`testSuite.c:5257`). Thirteen spellings have explicit branches -
   `SPCRES`, `CPXRES`, `IGN1ER`, `PLINE`, `SCALE`, `CARRY`, `OVERFL`, `ASLIFT`,
   `YMD`, `MDY`, `DMY`, `TDM24`, `ENDPMT`. The non-flag settings: `FARG`, `IM`,
   `CM`, `AM`, `SS`, `WS`, `GAP`, `DSP`, `JG`, `SD`, `RMODE`, `DRM`, `PGM`.
@@ -278,8 +277,8 @@ beside `tempConv.txt`.
 
 `t47` is **not a separate program**: it is a copy of the `c47` or `r47` GTK
 binary built into `build.sim.t47` with `-DT47`, which only silences debug output
-(`defines.h:570-609`). Headless is selected by **the binary's basename**
-(`c47-gtk.c:387-396`), so `./c47 --headless ...` is identical to `./t47 ...`.
+(`defines.h:576-615`). Headless is selected by **the binary's basename**
+(`c47-gtk.c:431-440`), so `./c47 --headless ...` is identical to `./t47 ...`.
 
 ```bash
 cd ~/_git/c43
@@ -291,9 +290,11 @@ Jim Tcl is linked into `c47` and `r47` too, so the DSL is available in every
 front end whenever `dep/jimtcl` was present at configure time
 ([build.md](build.md)).
 `initDSL` registers, in order: all standard Jim Tcl (`puts`, `set`, `expr`,
-`proc`, `for`, `exec`, `string`, ...); then every catalog function it can, as a
-lowercased command; then the DSL commands **last, so they override same-named
-catalog functions**.
+`proc`, `for`, `exec`, `string`, ...); then every catalog function it can, and
+every reserved variable that is a program step - the TVM variables `n`, `i/a`,
+`pv`, `pmt`, `fv`, `pp/a`, `cp/a` and `i%` (`dsl.c:1481`) - as a lowercased
+command; then the DSL commands **last, so they override same-named catalog
+functions**.
 
 Not every catalog function makes it, and the run prints how many did - read that
 line rather than a count written here. `registerCatFn` (`dsl.c:213-244`) skips a
@@ -307,7 +308,7 @@ Those reasons are the durable fact; the count moves with the catalog.
 |---|---|---|
 | `item` | `item <number> [arg] [#comment]` | By item code, bypasses name lookup. `1..LAST_ITEM-1`. **Fallback only** - upstream requires the command name in any script a reader sees ([writing.md](writing.md)); use `catfn` for a name that is not a legal Tcl identifier. |
 | `catfn` | `catfn <name> [arg]` | By name. Needed for names that are not legal Tcl identifiers: `catfn STO+ 00`. |
-| `xeq` | `xeq <label> [arg]` | Runs a global label; falls back to a catalog function if no label matches. Clears `dynamicMenuItem` to -1 before running the label - on that path only, after the lookup (`dsl.c:865`). |
+| `xeq` | `xeq <label> [arg]` | Runs a global label; falls back to a catalog function if no label matches. Clears `dynamicMenuItem` to -1 before running the label - on that path only, after the lookup (`dsl.c:866`). |
 | `nim` | `nim <string>` | Types a number key-by-key then `closeNim()`. First `nim` -> Y, second -> X. `-` is deferred and emitted as CHS (RPN semantics). |
 | `reg` | `reg <name>` / `reg <name> <value>` | Read/write a register. **Returns a Jim value - wrap in `puts`.** Matrices return `<unsupported>`. |
 | `var` | `var <name>` / `var <name> <value>` | Same, but **creates** the named variable. |
@@ -316,15 +317,15 @@ Those reasons are the durable fact; the count moves with the catalog.
 | `xportp` | `xportp <label> <file>` | Export a program. |
 | `loadst` / `savest` | `[<file>]` | State `.s47`. **Always name the file** - unnamed is a silent no-op headless, see below. |
 | `impreg` / `expreg` | `expreg <reg> [<file>]` | Registers `.d47`. **Always name the file.** |
-| `snap` | `snap [<base>]` | Writes `<base>.bmp` and `<base>.REGS.TSV.T47.TSV` - `snap` builds the `.REGS.TSV` name, then `tsvfnSet` appends `.T47.TSV` to whatever it is handed (`dsl.c:1252`). |
+| `snap` | `snap [<base>]` | Writes `<base>.bmp` and `<base>.REGS.TSV.T47.TSV` - `snap` builds the `.REGS.TSV` name, then `tsvfnSet` appends `.T47.TSV` to whatever it is handed (`dsl.c:1292`). |
 | `menu`, `asn`, `tsvfn` | see `src/t47/dsl.c` | Menu / key assignment / TSV log. |
-| `press` | one key per call; **works headless** since upstream `633afdc97` (`dsl.c` `injectScriptKey`) | Section 3. |
+| `press` | one key per call; **works headless** since upstream `633afdc97`: `F1`..`F6`, `@f`, `@g` and `@k NN` through the key buffer (`clickKey`, `dsl.c:911-916`), a single character, `ENTER` and `R/S` through `injectScriptKey` (`dsl.c:876-882`) | Section 3. |
 | `hold` | `hold <key> <ms> [<base>]` | Holds `@k NN` or `F1`..`F6` down for `<ms>`, running the timers so the long-press stages fire, snaps to `<base>` while the key is down if given, then releases it (`holdCmd`, `dsl.c`). Section 3. |
 
 **A single-letter name is a register, never a named variable.** `reg` and `var`
 resolve their argument through `dslParseRegisterArg` (`value.c:68`): one
 alphabetic character is case-folded into `registerFlagLetters`
-("XYZTABCDLIJKMNPQRSEFGHOUVW", `c47.c:34`) - all 26 letters map to a lettered,
+("XYZTABCDLIJKMNPQRSEFGHOUVW", `c47.c:35`) - all 26 letters map to a lettered,
 stat or spare register, so the lookup never misses and never reaches the named
 variables. `[var x]` reads stack register X and `[var u]` reads spare register
 U, whatever named variables exist. A named variable is reachable only with a
@@ -335,7 +336,7 @@ evidence about named variables.
 abort (error 60) halts the machine with the modal error still raised; on the
 keyboard the next keypress acknowledges it, but the DSL enters through
 `reallyRunFunction`, skipping that acknowledgment, and `fnExecute` runs a
-program only when `lastErrorCode == ERROR_NONE` (`lblGtoXeq.c:201`) - the `xeq`
+program only when `lastErrorCode == ERROR_NONE` (`lblGtoXeq.c:200`) - the `xeq`
 returns with nothing run and no DSL-visible failure. `nim` does not clear it
 (measured at `dbc5cb45b`; `nimCmd` in `dsl.c` writes no `lastErrorCode`). Split
 the script at the abort, or `press` EXIT first.
@@ -350,8 +351,13 @@ Flags that matter:
 
 - `--reset` - `fnReset(CONFIRMED)` instead of `restoreCalc()`; prints
   `Factory reset: backup.cfg not loaded`. **Use it for every reproducible run.**
-- Scripted runs never write the config back (`gtkGui.c:101-111` guards
-  `saveCalc()` on `!scriptingActive`), so a script cannot corrupt your state.
+- A script writes `backup.cfg` only when it switches the calculator off: `off`
+  sets `STAT_PGM_END` and `dslEndOfCommand()` then calls `saveCalc()`
+  (`dsl.c:63-70`). The interactive save after `mainLoop()` (`c47-gtk.c:77-78`)
+  never runs under a script, and closing the window mid-script exits without
+  saving (`gtkGui.c:103-107`). Measured: `--reset --exec 'nim 0.35; sto 07'`
+  leaves no `backup.cfg`, with `; off` appended it writes one in the working
+  folder, and the next run without `--reset` reads `R07=0.35` back.
 - `--snapskiprefresh` - `fnSNAP` skips `refreshScreen(80)`, preserving drawn
   PIXEL/POINT/plot pixels.
 - `--snapkeepshift` - `snap` keeps a pending f/g shift and its glyph; without it
@@ -363,9 +369,10 @@ Flags that matter:
   on a script error - usable directly in a shell gate.
 
 **A headless file dialog fails quietly - it does not fail the run.** The GTK HAL
-guards both dialog paths on `headlessMode`: `file_selection_screen` returns
-`FILE_ERROR` as its first statement (`src/c47-gtk/hal/io.c:36-41`) and
-`show_warning` prints to stderr (`src/c47-gtk/hal/io.c:328-331`). Write that
+guards both dialog paths on `headlessMode`: `_fileSelectionScreen`, which
+`file_selection_screen` runs (`src/c47-gtk/hal/io.c:106-110`), returns
+`FILE_ERROR` as its first statement (`src/c47-gtk/hal/io.c:38-41`), and
+`show_warning` prints to stderr (`src/c47-gtk/hal/io.c:363-366`). Write that
 path in full - four files in the tree are called `hal/io.c`, and the testSuite's
 own (rule 6.9) is a different one. Re-measured at the audit basis with
 `DISPLAY` and `WAYLAND_DISPLAY` unset, each under `timeout 12`:
@@ -380,7 +387,7 @@ own (rule 6.9) is a different one. Re-measured at the audit basis with
 The diagnostic reads `<title>: no file chooser without a GUI; name the file in
 the script instead`, and continues with the list of commands that take one. The
 named-file forms take a different path entirely: `_ioFileNameOverride`
-short-circuits the chooser (`src/c47-gtk/hal/io.c:109-113`), which is
+short-circuits the chooser (`src/c47-gtk/hal/io.c:132-136`), which is
 why the DSL commands take a filename at all. `load` (the LOAD catalog item) never reaches a
 chooser - `LM_ALL` routes to the fixed `SAVE_DIR/SAVE_FILE`.
 
@@ -457,15 +464,20 @@ cd ~/_git/c43            # MUST run from the repo root: res/ CSS is cwd-relative
 xvfb-run -a ./t47 --reset --exec 'press 1; press ENTER; puts "X=[reg X]"'   # machine with no display
 ```
 
-**`press` runs headless.** `injectScriptKey()` (`dsl.c`) calls
-`scriptInjectKeyHeadless()` (`gtkGui.c`) when `headlessMode` is set and
-`scriptInjectGtkKey()` otherwise; a lane pinned to an `UPSTREAM_COMMIT` older
-than `633afdc97` has no headless path. Upstream states it too:
+**`press` runs headless.** `F1`..`F6`, `@f`, `@g` and `@k NN` push a press and
+a release into the DMCP-style key buffer and process each at once, in every
+front end (`clickKey`, `dsl.c:911-916`; `keyPushKey` and `keyDispatchNow` in
+`src/c47-gtk/hal/keys.c:102-113` and `:275-285`). A single character, `ENTER`
+and `R/S` go through `injectScriptKey()` (`dsl.c:876-882`), which calls
+`scriptInjectKeyHeadless()` (`gtkGui.c:2163-2174`), the PC keyboard handlers,
+when `headlessMode` is set and `scriptInjectGtkKey()` (`gtkGui.c:204-209`), a GDK
+key event, otherwise. A lane pinned to an `UPSTREAM_COMMIT` older than
+`633afdc97` has no headless path. Upstream states it too:
 "t47 and c47 are one build, two front ends [...] The whole DSL runs in both,
 press included" (`res/SCRIPTS/cli_automation_examples.txt`).
 
 **A display server is still required, for `gtk_init` rather than for `press`.**
-`gtk_init` runs unconditionally in every front end (`c47-gtk.c:444`), so on a
+`gtk_init` runs unconditionally in every front end (`c47-gtk.c:488`), so on a
 machine with no X server the run dies at start-up with
 `Gtk-WARNING **: cannot open display:` and never reaches the script - measured
 under `env -i`, exit 1. `xvfb-run` therefore stays in the CI lanes, wrapping
@@ -474,14 +486,14 @@ whichever front end the lane wants. Unsetting `DISPLAY` and
 `$XDG_RUNTIME_DIR/wayland-0`, which is why a scripted run still works on a
 Wayland desktop with both variables cleared.
 
-Measured at `dbc5cb45b`, `scripts/test/ui/ij-preservation.t47` passes identically
+Measured at `902dd5f74`, `scripts/test/ui/ij-preservation.t47` passes identically
 four ways: `xvfb-run ./c47 --script`, `xvfb-run ./c47 --headless --script`,
 `xvfb-run ./t47 --script`, and `./t47 --script` on a Wayland desktop.
 
 `c47` and `t47` are **the same binary**, byte for byte (`md5sum c47 t47`
 matches): `make simc47 t47` builds one tree and `cp`s the result, and `main`
 reads `argv[0]` to force headless when the basename is `t47`
-(`c47-gtk.c:392`). Build both with `make simc47 t47` **exactly** - a bare
+(`c47-gtk.c:436`). Build both with `make simc47 t47` **exactly** - a bare
 `make t47` builds the R47-based t47 instead.
 
 A consequence worth knowing: because that invocation builds everything in
@@ -490,21 +502,27 @@ options compiled out. It is the right binary for a keyboard test and the wrong
 one for reading debug output.
 
 **The release handlers are scriptable, and the length of the press is too.**
-In the GUI `btnReleased`/`btnFnReleased` are wired to GTK `button-release-event`
-signals - `gtkGui.c:5765-5770` for the softkeys, `:5892` onwards for the 37
-physical keys. A script reaches them two ways. `press "@k NN"` calls
-`btnClicked()`, which runs `btnPressed` and then `btnReleased` with no time
-between them: a tap, so what happens on release happens, and no long-press stage
-does. `hold <key> <ms>` presses `@k NN` or `F1`-`F6`, services the timers for
-`<ms>` so the long-press stages fire, and then releases through `btnReleased` or
-`btnFnReleased`. Measured at the audit basis: over a `SHOW` page, `press "@k 32"`
-and `hold "@k 32" 200` both leave `SHOW` for the stack and snap identically.
-`press F1`-`F6` reaches neither handler - it calls `btnFnClicked()`, which calls
-`executeFunction()` - and a single character, `ENTER` and `R/S` go through
-`injectScriptKey()`, which delivers a key-press and a key-release event in the
-GUI and calls `keyPressed()` and `keyReleased()` directly when headless; `hold`
-takes neither those nor the shift toggles. Upstream's examples file says `press`
-has no release; for an `@k NN` key the run above says it does.
+In the GUI a mouse press and release on a key push it to the key buffer -
+`guiKeyPressed`/`guiKeyReleased` (`gtkGui.c:5641-5651`), wired to the GTK
+`button-press-event` and `button-release-event` signals at `gtkGui.c:5939-5950`
+for the softkeys and from `:6052` for the 37 physical keys - and
+`processKeyCode()` (`c47.c:830`) runs `btnPressed`/`btnReleased` or
+`btnFnPressed`/`btnFnReleased` for each code it takes from the buffer. A script
+reaches the same handlers two ways. `press "@k NN"` pushes the press and the
+release with no time between them: a tap, so what happens on release happens,
+and no long-press stage does. `hold <key> <ms>` pushes the press of `@k NN` or
+`F1`-`F6`, services the timers for `<ms>` so the long-press stages fire, and then
+pushes the release. Measured at the audit basis: over a `SHOW` page,
+`press "@k 32"` and `hold "@k 32" 200` both leave `SHOW` for the stack and snap
+identically, and identically to the same stack never shown. A softkey's release
+leaves its single press waiting for a second one, so `press F1`-`F6` and `hold`
+on a softkey then fire the `TO_FN_EXEC` timer at once (`dsl.c:956`, `:1176-1178`).
+A single character, `ENTER` and `R/S` go through `injectScriptKey()`, and `hold`
+takes none of them, nor `@f`/`@g`: it accepts `@k NN` and `F1`-`F6` only
+(`dsl.c:1148-1153`). Upstream's examples file says both things: its
+keyboard-path note says `press` gives a key a press and a release, and its SHOW
+note still says `press` has no release; for an `@k NN` key the run above agrees
+with the first.
 
 **Only `press` reaches the keyboard and menu decode.** `item` and `xeq` call the
 function directly, so anything behind TAM parameter entry or a softmenu is
@@ -519,16 +537,16 @@ shows as `2;2=`:
 ```
 
 In M_EDIT `F5`/`F6` are left/right and
-the f-shifted pair is up/down (`softmenus.c:254-256`). M.EDIT binds the editor
+the f-shifted pair is up/down (`softmenus.c:264-266`). M.EDIT binds the editor
 to `REGISTER_X` when called with no parameter (`ui/matrixEditor.c:96-100`), so a
 later `nim` pushes the matrix out of X - index a numbered register instead when
 the test needs the stack.
 
 - The repo root is mandatory for the GUI: `prepareCssData()`
-  (`src/c47-gtk/gtkGui.c:2008`) does `fopen(CSSFILE, "rb")` at `:2014` on
-  `res/c47_pre.css` and calls `exit(1)` at `:2017` on failure. `res/testPgms/testPgms.bin`, `backup.cfg`, `PROGRAMS/`, `STATE/`,
+  (`src/c47-gtk/gtkGui.c:2179`) does `fopen(CSSFILE, "rb")` at `:2185` on
+  `res/c47_pre.css` and calls `exit(1)` at `:2188` on failure. `res/testPgms/testPgms.bin`, `backup.cfg`, `PROGRAMS/`, `STATE/`,
   `DATA/` are cwd-relative too. **On macOS only**, `main` chdirs to the
-  binary's own directory first (`c47-gtk.c:76`, `#if defined(__APPLE__)`, and it
+  binary's own directory first (`c47-gtk.c:115`, `#if defined(__APPLE__)`, and it
   skips the chdir when `argv[0]` is `t47`), so a Mac tolerates any cwd and Linux
   does not. Upstream's own DSL notes describe the chdir without that condition;
   on Linux, `c47` from a foreign cwd dies with
@@ -536,7 +554,9 @@ the test needs the stack.
 - **`press` takes ONE key per call** (`press 1; press ENTER`), or a Tcl list.
   An unknown token is a Jim error naming the token, and the script exits
   non-zero.
-- Tokens: `F1`..`F6` (softkeys); `@f` / `@g` (shift toggles); `@k NN`; a single
+- Tokens: `F1`..`F6` (softkeys); `@f` / `@g`, a press of the layout's f or g
+  key - on the C47 the one f/g key, once for f and twice for g, so
+  `press @f; press @f` is g (`pressShift`, `dsl.c:921-945`); `@k NN`; a single
   ASCII char; `ENTER`; `R/S`. Case-insensitive for `ENTER` and `R/S`. **`Return`
   is not a token** - the name is only the GDK keyval `ENTER` injects, and
   `press Return` is rejected.
@@ -547,7 +567,9 @@ the test needs the stack.
 
 **`menu` then `press F1`..`F6` executes a softkey, and for some items it is the
 only route.** `menu` opens a softmenu by name and the softkey runs whatever that
-menu drew in the slot, through `btnFnClicked()` - the same entry a finger takes.
+menu drew in the slot: through the key buffer to `btnFnPressed`/`btnFnReleased`,
+whose `TO_FN_EXEC` timer ends in `btnFnClicked()` (`execFnTimeout`,
+`keyboardTweak.c:1080-1092`) - the path a mouse click on the softkey takes.
 It is not only for rendering a menu to `snap`:
 
 ```bash
@@ -555,13 +577,14 @@ It is not only for rendering a menu to `snap`:
 ```
 
 That matters because **a `CAT_NONE` item has no DSL command name at all.**
-`registerCatFn` registers `CAT_FNCT` entries, and every unit conversion is
-`CAT_NONE` (the `UNIT_CONV` macro, `items.c`), so neither a bare command nor
+`initDSL` registers `CAT_FNCT` entries and the reserved variables that are
+program steps (`dsl.c:1481`), and every unit conversion is `CAT_NONE` (the
+`UNIT_CONV` macro, `items.c:1917-1918`), so neither a bare command nor
 `catfn` reaches one: `catfn` answers `not in the function catalog`, and no
 conversion appears in the `t47-op-commands.txt` that `--dslcommands` writes. The
 softkey above and a program step are what is left. There is no name to fall back
 on, which is the narrow case `item <n>` exists for
-([writing.md](writing.md)). Measured at `dbc5cb45b`; upstream states it in
+([writing.md](writing.md)). Measured at `902dd5f74`; upstream states it in
 `res/SCRIPTS/cli_automation_examples.txt`.
 
 **Take the same care in the other direction: find the caller before claiming a
@@ -575,7 +598,7 @@ those two paths, not both.
 ## 4. Programs and `.p47`
 
 `.p47` is **plain ASCII**, one decimal byte value per line after a six-line
-header, written at `saveRestorePrograms.c:661-665`. The comment block at
+header, written at `saveRestorePrograms.c:648-652`. The comment block at
 `:13-29` tabulates the same layout and agrees with the writer:
 
 ```
@@ -592,7 +615,7 @@ PROGRAM
 ```
 
 `WP43_program_file_version` is still accepted on read, with an "experimental"
-warning (`saveRestorePrograms.c:781-783`).
+warning (`saveRestorePrograms.c:768-770`).
 Extensions (`src/c47/hal/io.h`): `.p47` programs, `.s47` state, `.d47` data,
 `.rtf`/`.txt` human-readable exports.
 
@@ -632,11 +655,11 @@ accepted by the editor and by `rejig` and then runs nothing, stopping on
 `unexpected parameter 1`, where a quoted global label or a named local label
 (`:FX:`) runs.
 
-`readp` -> `setReadpFilenameOverride` (`dsl.c:78`) mirrors the UI resolution:
+`readp` -> `setReadpFilenameOverride` (`dsl.c:76`) mirrors the UI resolution:
 use the path as-is if it exists; else if it has no `/`, try `PROGRAMS/<name>`;
 else let `fnLoadProgram` report the failure. The plumbing is
 `_ioFileNameOverride`, which the GTK HAL **consumes once and clears**
-(`src/c47-gtk/hal/io.c:109-113`). That is how `readp`, `xportp`, `loadst`, `savest`,
+(`src/c47-gtk/hal/io.c:132-136`). That is how `readp`, `xportp`, `loadst`, `savest`,
 `impreg`, `expreg` and `snap` bypass the GTK file chooser.
 
 `fnLoadProgram` is item **1567** (READP); `fnSaveProgram` is 1590 (WRITEP). The
@@ -666,7 +689,7 @@ otherwise to restore it with `git checkout -- res/testPgms/testPgms.bin`. Runnin
 the binary directly loads whatever copy is in the tree, and that copy can lag
 the item table: at the audit basis, `make test` rewrites it.
 
-`addTestPrograms()` (`config.c:1509`) reserves `TO_BYTES(TO_BLOCKS(24000))` and
+`addTestPrograms()` (`config.c:1553`) reserves `TO_BYTES(TO_BLOCKS(24000))` and
 `fopen`s `res/testPgms/testPgms.bin` **relative to the cwd**. It is called
 unconditionally under `TESTSUITE_BUILD`.
 
@@ -686,7 +709,7 @@ from the **same synced upstream sources** as the binary, or the opcode numbering
 will not match.
 
 The fixture only loads into a blank calculator: `restoreCalc` returns early when
-`loadTestPrograms` is set (`saveRestoreBackup.c:898`).
+`loadTestPrograms` is set (`saveRestoreBackup.c:904`).
 
 ## 6. The test-authoring rules
 
@@ -993,7 +1016,7 @@ known-issue marker from a regression.
 inject the fault it is meant to catch and confirm it reports: an `item=999`
 leak, a growth case, a sector drop below the floor, an `Invalid read` at a known
 line, a deliberately broken patch. A matcher that never fires because its own
-trigger is wrong passes everything silently (debugging Section 12). The field
+trigger is wrong passes everything silently ([debugging.md](debugging.md) Section 12). The field
 name for this is **mutation testing**, and it carries the two assumptions that
 make one hand-written mutant worth the rebuild: a real defect sits close to
 correct code, and a check that catches a small mutation catches the larger
@@ -1040,10 +1063,11 @@ Corollaries:
   to the buffer would silently truncate a real name. Size the buffers.
 - The credible sweep also names its **negative controls** - the sites that look
   like the bug and are not:
-  - `decode.c:638-639` indexes `baseChars[base * 2]`, but `base` is clamped to
-    0 five lines earlier when it exceeds 16 (`decode.c:605`), so the worst index
-    is 33 against a `baseChars[36]` (`decode.c:12`). Bounded by a runtime mode
-    value, not by program data.
+  - `decode.c:643-644` indexes `baseChars[base * 2]`, but `base`, read from the
+    program byte, is set to 0 unless `isShortIntegerBase()` accepts it as 2 to 16
+    (`decode.c:610-612`, `config.c:901-903`), so the worst index is 33 against a
+    `baseChars[36]` (`decode.c:12`). The clamp bounds it whatever the program
+    byte holds.
   - `decode.c:284` indexes `indexOfItems[*paramAddress + SFL_MONIT - 64]`.
     `*paramAddress` is a `uint8_t`, so the worst case is `255 + 2251 - 64` =
     **2442**, under `LAST_ITEM`. Its sibling at `:281` is guarded to
@@ -1057,9 +1081,9 @@ Corpus wall clock is not spread evenly across 300-odd files - it sits in a
 handful of numeric ones, and a case added beside them is charged to every lane
 that runs the corpus, including the coverage and Valgrind lanes that run it
 under instrumentation. Measured at the audit basis on an x86-64 host, one run,
-by timestamping the suite's own per-file headers: an 81 s run over 365 files, the
-slowest `f_r.txt` (12.9 s), `binomial_r.txt` (9.0 s) and
-`hypergeometric_r.txt` (7.8 s), and 346 files under one second. Upstream's
+by timestamping the suite's own per-file headers: an 81 s run over 374 files, the
+slowest `f_r.txt` (12.5 s), `binomial_r.txt` (9.0 s) and
+`hypergeometric_r.txt` (7.8 s), and 356 files under one second. Upstream's
 solver and eigenvalue work moves this distribution by multiples.
 
 Measure before you argue about it; the distribution moves whenever upstream adds
@@ -1151,11 +1175,11 @@ case that asserts a default asserts the absence of your change.
 contain. The host defines `OPTION_CUBIC_159` and `OPTION_EIGEN_159`
 (`src/c47/defines.h:39`, `:41`), so every corpus case that solves a cubic or an
 eigenproblem runs the 159-digit implementation. Every DM42 package undefines all
-three 159-digit options in the block common to packages 1-4 (`:328-330`), and
-`OPTION_EIGEN_159` follows `OPTION_EIGEN` out (`:353-355`). A DM42 firmware
+three 159-digit options in the block common to packages 1-4 (`:334-336`), and
+`OPTION_EIGEN_159` follows `OPTION_EIGEN` out (`:359-362`). A DM42 firmware
 therefore runs the 75-digit twins, which the corpus never reaches, and a green
 run is a true statement about a program the DM42 does not run. The DMCP5
-targets reach neither block (`:98-103`) and compile the 159-digit solvers, as the
+targets reach neither block (`:101-106`) and compile the 159-digit solvers, as the
 host does. This is a seam rather than
 a bug; the discipline is to keep it visible. When the claim is about the
 firmware, name the build that produced it and re-run with the defines that build

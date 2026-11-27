@@ -1,6 +1,6 @@
 # The High-Level Modules
 
-Audit basis: upstream `8e872462c930f2575d2ffe34cfe20369fa4eca00`, 2026-11-03.
+Audit basis: upstream `902dd5f741f7ccecc7a52d073980601f4bf300e9`, 2026-11-27.
 
 C47's directory names describe files, not systems, and that hides what the
 program actually contains. This page is the inventory of the **high-level
@@ -27,19 +27,19 @@ Five distinct input languages, each with its own scanner or parser:
 
 | surface | what it is, technically | components | literature term |
 |---|---|---|---|
-| the keystroke program language | a byte-code programming language: variable-length encoding (1-2 byte opcodes, high bit marks the second byte; typed operands - register, indirect, label/name string, type-tagged literals) | `items.h`, `defines.h:1575` | bytecode / VM instruction-set design |
-| - its interactive assembler | PEM records keystrokes as byte-code steps instead of running them; stepwise insert/delete | `programming/manage.c`, `items.c:738` | keystroke programming (HP-41/42 model) |
+| the keystroke program language | a byte-code programming language: variable-length encoding (1-2 byte opcodes, high bit marks the second byte; typed operands - register, indirect, label/name string, type-tagged literals) | `items.h`, `defines.h:1525-1581` | bytecode / VM instruction-set design |
+| - its interactive assembler | PEM records keystrokes as byte-code steps instead of running them; stepwise insert/delete | `programming/manage.c`, `items.c:716` | keystroke programming (HP-41/42 model) |
 | - its disassembler | byte-code back to listing text for the editor and browser | `programming/decode.c` | disassembly / listing generation |
-| - its virtual machine | fetch-decode-execute loop with a program counter (`currentStep`), GTO/XEQ/RTN, predicate-skip conditionals, and pool-allocated **activation records** | `programming/lblGtoXeq.c:973`, `nextStep.c` | interpreter main loops; activation records / call frames |
+| - its virtual machine | fetch-decode-execute loop with a program counter (`currentStep`), GTO/XEQ/RTN, predicate-skip conditionals, and pool-allocated **activation records** | `programming/lblGtoXeq.c:984`, `nextStep.c` | interpreter main loops; activation records / call frames |
 | - its symbol tables | global/local label scan (`labelList`, `programList`), named variables | `programming/manage.c:120` | symbol table management |
 | the EQN formula language | infix expression entry, parsed and evaluated against the register model; feeds the solver, grapher and integrator; edited in EIM, stored in `allFormulae` | `solver/equation.c` | expression parsing and evaluation |
-| the number-entry lexer | NIM tokenizes keystrokes into typed literals - integer bases, exponents, fractions, complex parts, angles - sharing one buffer with alpha entry | `bufferize.c:479` | lexing / tokenization |
+| the number-entry lexer | NIM tokenizes keystrokes into typed literals - integer bases, exponents, fractions, complex parts, angles - sharing one buffer with alpha entry | `bufferize.c:482` | lexing / tokenization |
 | the automation DSL | the test binary embeds a **Jim Tcl interpreter**; calculator-specific commands (`readp`, `xeq`, `press`, `reg`, `snap`...) drive the machine headlessly | `dep/jimtcl`, `src/t47/dsl.c` | embedded extension languages (the Tcl model) |
 | the serialization formats | line-oriented text containers for programs (`.p47`), registers and full state, with a screening pass before a program file is loaded; the full-state restore has none (Section 5.1) | `saveRestorePrograms.c`, `saveRestoreBackup.c`, `saveRestoreCalcState.c` | serialization; parse-before-commit file screening |
 
 A sixth, smaller surface: **programmable menus** - a running program can define
 the softmenu the user sees. Its record is `programmableMenu_t`
-(`typeDefinitions.h:669-673`): 18 item names and 21 item parameters where the
+(`typeDefinitions.h:672-676`): 18 item names and 21 item parameters where the
 **MSB set means XEQ and MSB clear means GTO** - the menu is literally a jump
 table into the user's program.
 
@@ -51,7 +51,7 @@ separated by `END`, the whole area terminated by the two-byte `.END.`;
 edit or load re-derives the symbol tables by a single forward scan,
 `scanLabelsAndPrograms()` (`manage.c:120`): `labelList_t` records
 `{program, step, labelPointer, instructionPointer}` where **`step < 0` marks a
-local label and `step > 0` a global one** (`typeDefinitions.h:680-685`), and
+local label and `step > 0` a global one** (`typeDefinitions.h:683-688`), and
 `programList_t` records each program's first step. The scan stops at the first
 step it cannot decode - so does the step walker (`nextStep.c:151`) - which means
 a corrupt byte silently truncates the visible program list rather than
@@ -59,29 +59,30 @@ erroring.
 
 **The assembler.** PEM is not a text editor: each keystroke resolves to an
 item, and in PEM the dispatcher records the item as byte-code instead of
-running it (`items.c:738`, the `calcMode == CM_PEM` branch). Insert and delete
+running it (`items.c:716`, the `calcMode == CM_PEM` branch). Insert and delete
 shift the byte stream and re-scan.
 
-**The virtual machine.** `runProgram` (`lblGtoXeq.c:973`) is the
+**The virtual machine.** `runProgram` (`lblGtoXeq.c:984`) is the
 fetch-decode-execute loop: fetch at `currentStep`, widen two-byte opcodes,
 execute through the same `reallyRunFunction` dispatch the keyboard uses
 ([architecture.md](architecture.md) Section 4), then advance by the
 step's decoded length. Subroutine state is a **doubly-linked list of
 pool-allocated activation records**, `subroutineLevelHeader_t`
-(`typeDefinitions.h:479`): return program + step, counts of local flags and
+(`typeDefinitions.h:482`): return program + step, counts of local flags and
 registers (whose storage is appended directly behind the header,
-`lblGtoXeq.c:171`), and next/previous level pointers. Two invariants a
+`lblGtoXeq.c:170`), and next/previous level pointers. Two invariants a
 maintainer needs:
 
 - `returnProgramNumber` is signed: **negative means the return address is in
-  FLASH, positive in RAM** (`typeDefinitions.h:480`).
+  FLASH, positive in RAM** (`typeDefinitions.h:483`).
 - every `fnExecute` from a running program pushes one level
-  (`lblGtoXeq.c:167`), and only the program's own RTN/END pops it, or a
+  (`lblGtoXeq.c:166`), and only the program's own RTN/END pops it, or a
   `FINISH` step, which unwinds every level and stops the run (`fnFinish`,
-  `lblGtoXeq.c:325`). **An aborted nested run leaves its pushed levels
-  allocated** (measured at upstream `50f4b6508`; `fnExecute` and `fnReturn`
-  change only in an error call's argument list and an `#endif` comment up to the
-  audit basis) - the return entries then reference the halted programs, and
+  `lblGtoXeq.c:321`). **An aborted nested run leaves its pushed levels
+  allocated** (measured at upstream `50f4b6508`; up to the audit basis
+  `fnExecute` changes only in an error call's argument list, and `fnReturn` only
+  in a refresh call and in its not-in-a-subroutine branch, where no level is
+  freed) - the return entries then reference the halted programs, and
   they dangle once program memory moves. A gap, not a design.
 
 **The disassembler.** `decode.c` walks the same encoding backwards into
@@ -100,13 +101,13 @@ absolute-value-bar matching and a hard operator-stack overflow check
 `EQUATION_PARSER_MVAR` scans the formula only to build the variable menu, and
 `EQUATION_PARSER_XEQ` evaluates it against the registers. Formulae live in the
 pool as `formulaHeader_t` records - a block pointer and a size
-(`typeDefinitions.h:522`). There is no compiled form: **every evaluation
+(`typeDefinitions.h:525`). There is no compiled form: **every evaluation
 re-parses the text**, once per solver sample or plot point.
 
 ### 1.3 Structure: the automation DSL
 
 `t47` embeds Jim Tcl whole (`dep/jimtcl`) and registers the calculator
-commands in one table (`dsl.c:1449`): state (`reg`, `var`, `flag`,
+commands in one table (`dsl.c:1516`): state (`reg`, `var`, `flag`,
 `loadst`/`savest`), programs (`readp`, `xportp`, `xeq`), input (`press`,
 `nim`, `item`), capture (`snap`). Everything a script can do funnels into the
 same dispatch and key paths as the keyboard - the DSL adds no second
@@ -122,14 +123,15 @@ variable `x`.
 |---|---|---|---|
 | decimal arithmetic | 34-digit IEEE 754-2008 decimal floating point - the value type of the whole machine | `dep/decNumberICU` | General Decimal Arithmetic (Cowlishaw) |
 | bignum integers | arbitrary-precision long integers | GMP through `longIntegerType.h` (type and accessors), `integers.c`, and `allocGmp` in `memory.c` | arbitrary-precision arithmetic |
-| root finder | Brent's method with a Newton polish option | `solver/solve.c:522` | Brent's method / derivative-free root finding |
+| root finder | Brent's method with a Newton polish option | `solver/solve.c:524` | Brent's method / derivative-free root finding |
 | quadrature | double-exponential (tanh-sinh) integration | `solver/integrate.c:304` | Takahasi-Mori double-exponential transformation |
 | numeric differentiation | finite differences over a program or formula | `solver/differentiate.c`, `solver/finite_differences.h` | finite-difference stencils |
 | summation/product | programmed series evaluation | `solver/sumprod.c`, `solver/isumprod.c` | - |
 | financial solver | time-value-of-money equation solving | `solver/tvm.c` | TVM equations |
 | linear algebra | real/complex matrix arithmetic, decompositions, eigenvalues (closed forms up to 3x3, then Hessenberg reduction and a shifted QR sweep, `eigenHessenbergQr`) | `mathematics/matrix.c` | numerical linear algebra |
 | integer relation detection | LLL lattice reduction over exact GMP integers, behind `OPTION_ALGDEP`: `ALGDEP` finds a polynomial with integer coefficients satisfied by X, `LINDEP` an integer linear relation among the stack | `mathematics/algdep.c:530` `fnAlgdep`, `:584` `fnLindep` | LLL lattice basis reduction / integer relation algorithms |
-| elementary and special functions | the scalar mathematics tree: Bessel, gamma, erf, AGM... | `mathematics/` | special-function computation |
+| elementary and special functions | the scalar mathematics tree: Bessel, gamma, erf, AGM, EML (e^Y - ln X, behind `OPTION_EML`)... | `mathematics/`, `mathematics/eml.c` | special-function computation |
+| extended precision | a fixed set of functions - trigonometry, logarithms, powers, roots, arithmetic - on a value held as a register triple r x r' + r'', to 1034 significant digits (the `XSDIGS` target, which `XSD` lowers) worked 37 digits wider (`xfn.c:210-216`); behind `OPTION_XFN_1000`, which no DM42 package carries | `mathematics/xfn.c` | multiple-precision floating-point arithmetic |
 | statistics and fitting | accumulated sums, regression / curve fitting | `stats.c`, `curveFitting.c` | statistical computing |
 | probability distributions | PDF/CDF/quantile per distribution | `distributions/` | statistical distribution algorithms |
 | unit and angle conversion | conversion tables and angular-mode arithmetic | `conversionUnits.c`, `conversionAngles.c` | - |
@@ -138,14 +140,15 @@ variable `x`.
 ### 2.1 Structure: the value model every engine shares
 
 A register is a 32-bit descriptor, `registerHeader_t`
-(`typeDefinitions.h:425`): a 16-bit pool block pointer, a 4-bit data type and
-a 5-bit tag (angular mode, integer base or sign). The consequences:
+(`typeDefinitions.h:428`): a 16-bit pool block pointer, a 4-bit data type and
+a 9-bit tag (angular mode, Polar bit and display exponent step, or integer base
+or sign). The consequences:
 
 - **the type system is 4 bits** - every engine dispatches on `dataType_t`
   through per-operation tables ([codebase.md](codebase.md) Section 6
   owns the data model);
 - a matrix header packs rows and columns into **12 bits each**
-  (`typeDefinitions.h:444`), so 4095 is the hard dimension limit;
+  (`typeDefinitions.h:447`), so 4095 is the hard dimension limit;
 - values are 34-digit decimal128 at rest, but the engines compute in wider
   working contexts (e.g. the solver's `ctxtSolver`, `solve.c:28`) and round once
   on store, by the user's rounding mode `RM`.
@@ -170,16 +173,16 @@ Because the loop closes, nesting is user input: upstream enables SOLVE(SOLVE)
 and PLOT(SOLVE) where the cap allows them - the DM42n and the simulator; the
 DM42's cap of 1 refuses every engine inside another. The engines share the
 bookkeeping counter `currentSolverNestingDepth` and the FLAG_SOLVING/FLAG_INTING
-flag dance on entry and exit (`integrate.c:1658-1659`, `solve.c:598-599`),
+flag dance on entry and exit (`integrate.c:1656-1657`, `solve.c:600-601`),
 progress display runs only at depth 1 (`solve.c:435`), and one shared counter
 caps PLOT, INT and SOLVE
 together, stopping a self-referential nest from overflowing the C stack
 (`defines.h`, `MAX_ENGINE_NESTING_DEPTH`; the escape analysis and the stack-budget
 question live in [references.md](references.md), "Recursion guards on
 an embedded C stack"). The grapher takes one engine level for the whole sweep
-(`graph.c:2959`) and PLOT is refused at any nonzero depth (`graph.c:2782`), so
-the per-pixel evaluation in `execute_rpn_function` (`graph.c:77`), which runs
-the program through `execProgram` (`:105`), is inside the cap. **Sum/product is outside it**: `sumprod.c` and `isumprod.c` touch
+(`graph.c:2928`) and PLOT is refused at any nonzero depth (`graph.c:2756`), so
+the per-pixel evaluation in `execute_rpn_function` (`graph.c:54`), which runs
+the program through `execProgram` (`:82`), is inside the cap. **Sum/product is outside it**: `sumprod.c` and `isumprod.c` touch
 neither the counter nor `engineNestingRefused`, so a program that sums itself
 recurses until the C stack dies - a gap, not a design, and the one probe
 `run-nestcheck.sh` reports as a crash.
@@ -188,8 +191,8 @@ recurses until the C stack dies - a gap, not a design, and the one probe
 
 | module | what it is, technically | components |
 |---|---|---|
-| keyboard driver | key matrix to key code, shift planes (f/g), long-press and repeat timing | `keyboard.c`, `c47.c:455` `convertKeyCode`, `c47Extensions/keyboardTweak.c` |
-| key assignment | user remapping of keys to items (ASN), with its browser | `assign.c`, `browsers/asnBrowser.c` |
+| keyboard driver | the key buffer, key matrix to key code, shift planes (f/g), long-press and repeat timing | `hal/keys.h` (the DMCP key buffer API; the simulator's is `src/c47-gtk/hal/keys.c`), `c47.c:963` `mainLoop`, `keyboard.c`, `c47.c:456` `convertKeyCode`, `c47Extensions/keyboardTweak.c` |
+| key assignment | user remapping of keys to items (ASN), with its browser; behind `OPTION_XFN_1000`, `XFNKEYS` copies the XFN keyset template into the user keys and sets USER (`config.c:2580-2590`) | `assign.c`, `browsers/asnBrowser.c` |
 | operand entry | TAM - the state machine that collects an instruction's operand (register, digit, name, indirect) after the key | `ui/tam.c`, `bufferize.c`, `tamState_t` |
 | the modal editors | AIM (alpha), NIM (number), MIM (matrix), EIM (equation), PEM (program) - five modal input surfaces over one buffer | `bufferize.c`, `ui/matrixEditor.c`, `programming/`, `calcMode.c` |
 | program-user dialogue | INPUT (prompt for a variable mid-program), PAUSE, key polling | `programming/input.c`, `timer.c` |
@@ -198,7 +201,7 @@ recurses until the C stack dies - a gap, not a design, and the one probe
 ### 3.1 Structure
 
 **TAM** is an explicit state machine in one struct, `tamState_t`
-(`typeDefinitions.h:699`): the pending `function`, digit accumulator
+(`typeDefinitions.h:702`): the pending `function`, digit accumulator
 (`digitsSoFar`, `value`), the `[min, max]` range the operand is clamped to,
 and mode bits for alpha, dot, colon and **indirection** (`value0` keeps the
 pre-indirection value). The documented invariant: **`tam.mode` non-zero is
@@ -206,14 +209,14 @@ the definition of "TAM is active"** - test that, not `calcMode`.
 
 **One buffer, five editors.** All modal entry shares `aimBuffer`
 ([architecture.md](architecture.md) Section 2.1 owns that fusion and
-its cost); `addItemToBuffer` (`bufferize.c:479`) routes by mode. The key-to-
+its cost); `addItemToBuffer` (`bufferize.c:482`) routes by mode. The key-to-
 screen control flow, including where assignments and shift planes resolve, is
 [codebase.md](codebase.md) Section 10 - user key assignments live in
-the config as `kbd_usr[37]` (`typeDefinitions.h:341` block), one entry per
+the config as `kbd_usr[37]` (`typeDefinitions.h:344` block), one entry per
 physical key.
 
 **R/S and EXIT double as the computation interrupt**: `exitKeyWaiting()`
-(`c47Extensions/addons.c:1115`) is polled inside the solver, integrator,
+(`c47Extensions/addons.c:1003`) is polled inside the solver, integrator,
 grapher and other long loops. State the limit: the abort is only as responsive
 as the polling points, so an interrupt landing between two of them waits for the
 next one.
@@ -222,31 +225,31 @@ next one.
 
 | module | what it is, technically | components |
 |---|---|---|
-| screen compositor | the LCD frame buffer, damage-driven refresh, the register lines | `screen.c:6557` `refreshScreen` |
+| screen compositor | the LCD frame buffer, damage-driven refresh, the register lines | `screen.c:6403` `refreshScreen` |
 | status bar | mode annunciators on a timer cadence | `statusBar.c` |
-| number formatter | value to glyph string: FIX/SCI/ENG, grouping, fractions, bases, rounded by the display rounding mode (`displayRoundingMode`) | `display.c:229` |
-| font and glyph engine | four bitmap fonts (standard, numeric, numeric bold, tiny), glyph lookup by codepoint, multi-byte strings | `fonts.c`, `charString.c`, `src/generated/` fonts |
-| softmenu and catalog system | the menu stack, sorted catalogs of every item, dynamic menus | `softmenus.c`, `src/generated/softmenuCatalogs.h` |
+| number formatter | value to glyph string: FIX/SCI/ENG, grouping, fractions, bases, rounded by the display rounding mode (`displayRoundingMode`) | `display.c:340` |
+| font and glyph engine | four bitmap fonts (standard, numeric, numeric bold, tiny), glyph lookup by codepoint, multi-byte strings | `fonts.c`, `charString.c`, `rasterFontsData.c` (generated by `ttf2RasterFonts`) |
+| softmenu and catalog system | the menu stack, sorted catalogs of every item, dynamic menus | `softmenus.c`, `softmenuCatalogs.h` (generated by `generateCatalogs`) |
 | browsers | full-screen viewers for registers, flags, fonts and assignments | `browsers/` |
 | grapher rendering | function/stat plot rasterization into the same frame buffer | `solver/graph.c`, `plotstat.c`, `c47Extensions/graphs.c`, `c47Extensions/graphText.c` |
 
 ### 4.1 Structure
 
-The screen is a fixed 400x240 frame buffer (`defines.h:1641-1642`), shared by the
+The screen is a fixed 400x240 frame buffer (`defines.h:1632-1633`), shared by the
 register lines, the softmenus, the browsers and the grapher - there is no
 layering or clipping system; whoever draws last owns the pixels, and
 `refreshScreen` recomposes by redrawing regions. Text is drawn from four
-`font_t` bitmap fonts (`c47.h:273`); glyph lookup is a binary search on
+`font_t` bitmap fonts (`c47.h:279`); glyph lookup is a binary search on
 codepoint with **no id fallback, so a miss is always a miss**
 (`fonts.c:40`) - the multi-byte string encoding it serves is owned by
 `charString.c`.
 
-Menus are two parallel structures (`typeDefinitions.h:543`, `:565`): static
+Menus are two parallel structures (`typeDefinitions.h:546`, `:565`): static
 `softmenu_t` entries - where **`menuItem` is always negative** and `numItems`
 must be a multiple of 6, one softkey row - and a `softmenuStack_t` of open
 menus recording the scroll position (`firstItem`) and the calc mode that
 opened each level. The catalogs are generated at build time into
-`src/generated/softmenuCatalogs.h` and must stay sorted; the testSuite checks
+`softmenuCatalogs.h` in the build directory and must stay sorted; the testSuite checks
 that ordering on startup.
 
 CI asserts the screen in two ways. `graphs_cov.txt` and `nested_cov.txt` pin a
@@ -272,12 +275,13 @@ browsers are untested - a gap, not a design.
 The formats are line-oriented text: a keyword line, a value line, then
 payload (one byte per line for programs). The program loader is the model
 citizen: it **screens the whole file before reserving a single block**
-(`_programFileRefused`, `saveRestorePrograms.c:185`, applied at `:811`), so a
+(`_programFileRefused`, `saveRestorePrograms.c:185`, applied at `:798`), so a
 refusal needs no rollback - the LangSec recognize-before-process shape
 ([references.md](references.md)). The full-state restore path is not:
-`restoreCalc` reads the RAM image back essentially unscreened
-(`saveRestoreBackup.c:887`), trusting the file to be well-formed - a gap, not
-a design, and the reason the harness fuzzes that path
+`restoreCalc` reads the RAM image back unscreened
+(`saveRestoreBackup.c:893`) and bounds only a few scalar settings
+(`saveRestoreBackup.c:1096`, `:1165`, `:1361-1362`), trusting the file to be
+well-formed - a gap, not a design, and the reason the harness fuzzes that path
 ([ci.md](ci.md)).
 
 ## 6. How to use this page

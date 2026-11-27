@@ -1,6 +1,6 @@
 # Writing
 
-Audit basis: upstream `8e872462c930f2575d2ffe34cfe20369fa4eca00`, 2026-11-03.
+Audit basis: upstream `902dd5f741f7ccecc7a52d073980601f4bf300e9`, 2026-11-27.
 
 The rules for everything this repo writes for a reader: the **doc pages**, the
 **code comments**, the **corpus comments**, the **commit messages** and the
@@ -60,8 +60,9 @@ them. Quote the command and let the reader run it.
 symbol owns the behaviour and what must stay true about it. "`dynamicMenuItem`
 selects a dynamic menu item" is accurate and useless. The fact a reader needs is
 that **-1 means nothing is selected**, that `c47.c` documents it beside the
-declaration, and that every reader of it (`fnSolveVar`, `fnIntVar`) tests
-`dynamicMenuItem < 0` before indexing - the test a refactor must keep. Write the
+declaration, and that every reader that indexes with it (`fnSolveVar`,
+`fnIntVar`, `dynmenuGetLabelWithDup`) tests it `< 0` first - the test a refactor
+must keep. Write the
 sentence a reader needs before they delete your line.
 
 **Every word names the operation it performs.** A word taken from the domain the
@@ -278,8 +279,8 @@ disabled for a reason, that reason belongs in the commit that re-enables it -
 and re-enabling it means answering the reason, not restoring the block and
 leaving the old one there as a second stale answer.
 
-**Cite upstream as `file:line` when mirroring it.** `src/c47/c47.c:271` at
-`8e872462c`, the `dynamicMenuItem = -1` declaration, is checkable against a sha; "upstream does this too" is not.
+**Cite upstream as `file:line` when mirroring it.** `src/c47/c47.c:275` at
+`902dd5f74`, the `dynamicMenuItem = -1` declaration, is checkable against a sha; "upstream does this too" is not.
 
 **Never explain an oddity into a convention.** If a sentence makes a strange
 thing sound intended, stop and check whether it is a bug - that sentence is
@@ -363,10 +364,13 @@ mergeable finding. An invented reproducer is not.
 why, and what the corpus reads with both applied.
 
 **The branch is shared, and upstream `AGENTS.md` section 12 sets how it moves.**
-A correction during review is a `git commit --fixup=<sha>` pushed on top, the
-branch is not force-pushed while the review is open, and the fixups are folded
-with `git rebase --autosquash <base>` before the merge. What section 12 leaves to
-this page: upstream review here answers an MR by **pushing commits to a branch
+Read it before the first push: it splits a draft, which its author may fold and
+force-push with `--force-with-lease`, from an MR under review, where each
+correction is a commit of the kind its table names (`--fixup`, `--fixup=amend:`,
+`--fixup=reword:`, or an ordinary commit), the MR carries the draft mark while
+any of them is unfolded, the branch is neither force-pushed nor merged with its
+target, and the fold-in waits for the reviewer's approval. What section 12 leaves
+to this page: upstream review here answers an MR by **pushing commits to a branch
 of the same name in the upstream project**, not by leaving a change request, so
 the reviewed branch and yours diverge without a notification you will
 necessarily read. Fetch and read `git branch -r` and the MR's commit list before
@@ -401,7 +405,7 @@ The fallback is narrow, and a name that is merely hard to find does not qualify:
   for this: `./t47 --dslcommands` writes `t47-op-commands.txt`, carrying the item
   number, the command name and the catalog name.
 - A name with a gap is not that case. One plain space matches a built-in name's
-  narrow gap, and the name is quoted: `xeq "PLT f" xx` or `xeq {PLT f} xx`.
+  narrow gap, and the name is quoted: `xeq "PLT f" x` or `xeq {PLT f} x`.
   Unquoted, Jim splits it in two, and single quotes are not Jim quoting and fail
   the same way.
 

@@ -15,7 +15,8 @@ Two traps this encodes, both of which produce a confident wrong answer:
 
   - meson names a library object after its relative path, so every object from
     src/c47 begins ".._c47_". A shell glob treats those as dotfiles and skips
-    them: c47.p/*.o matches 10 of 246. Enumerate the directory instead.
+    them: c47.p/*.o matches only the few objects whose names do not start with a dot.
+    Enumerate the directory instead.
   - the library subset is the ".._c47_" objects. Including c47-gtk, t47 and the
     generated sources changes N, and every one of CCD, ACD and NCCD scales with
     N, so a graph over the wrong vertex set is not comparable to anything.

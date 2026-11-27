@@ -130,7 +130,7 @@ The sections that catch this repo most often:
 | 8.3 | words refused in comments, commit notes and merge request text, with the replacement for each |
 | 9 | `res/SCRIPTS/cli_automation_examples.txt` read in full before any `t47` or `c47` run, freshly each session |
 | 10 | what an MR states (which claims are measured and which are reasoned), and the two tracked files `make test` writes over: `res/testPgms/testPgms.bin`, and `src/generated/constantsVerification.txt`, which a contributor restores and never commits |
-| 12 | a review correction pushed as `git commit --fixup=<sha>`, no force-push while a review is open, `git rebase --autosquash <base>` before the merge |
+| 12 | a draft its author may fold and `--force-with-lease` until review starts; under review, each correction a `--fixup`, `--fixup=amend:`, `--fixup=reword:` or ordinary commit as its table says, the draft mark while any is unfolded, no force-push and no merge of the target; the fold-in with `git rebase --autosquash --rebase-merges --keep-base <target>` only after approval |
 
 Section 11 lists what is rejected without review, and item 10 is a refused word
 in a comment or in merge request text, so section 8.3 is a gate rather than a
@@ -138,7 +138,7 @@ preference. `scripts/test/run-upstream-contract.sh` reads section 8.3's word
 list out of a live clone and checks a drafted merge request body, or the commit
 messages on a c43 branch, against it.
 
-Reconciled against upstream `8e872462c`. Upstream's file carries no version
+Reconciled against upstream `902dd5f74`. Upstream's file carries no version
 marker, so re-read it when a sync moves master and record the commit here.
 
 ## This file, and CLAUDE.md
@@ -230,18 +230,18 @@ catalogue. Read it before trusting any lane result.
   a larger table: every check in this repo compares the calculator against
   *something*, three of them compare it against nothing while looking green, and
   [docs/testing.md](docs/testing.md) Section 8 says which is which.
-- **`src/generated/` in the c43 clone is gitignored** and populated by `make`'s
-  `install -C` step, yet it sits on the include path *ahead of* the build dir.
-  A stale copy silently shadows a freshly generated header.
-- **The testSuite links GTK** even though it has no GUI, because the library
-  defines GTK callbacks inside itself.
+- **The testSuite needs GTK's headers to build** even though it has no GUI: on a
+  host build `src/c47/c47.h` includes `<gtk/gtk.h>` and declares the simulator's
+  `GtkWidget`s, so `src/testSuite/meson.build` lists `gtk_dep`. Nothing in it
+  calls GTK, so `--as-needed` leaves GLib, GMP, libm and libc as the built
+  binary's only run-time libraries.
 - **`c47` and `t47` are one binary, byte for byte** - the front end is picked
   from `argv[0]`, with `t47` forcing headless. Build both with `make simc47 t47`
   exactly: a bare `make t47` builds the R47-based t47 instead. **`press` works in
   every front end**, headless included; what still needs a display is `gtk_init`, which the binary calls unconditionally, so a
   keyboard test on a machine with no X server runs under `xvfb-run` whichever
   front end it uses. Run it **from the repo root** on Linux - the chdir that
-  would lift that is `__APPLE__`-only (`c47-gtk.c:76`). Upstream's
+  would lift that is `__APPLE__`-only (`c47-gtk.c:115`). Upstream's
   `res/SCRIPTS/cli_automation_examples.txt` is the DSL's own reference, and
   upstream's `AGENTS.md` section 9 makes reading it in full a precondition of
   using `t47` or `c47` at all, freshly at the start of every session rather than
@@ -265,7 +265,9 @@ catalogue. Read it before trusting any lane result.
 - **The simulator does not have the DM42's memory model, so it cannot reproduce
   a DM42 memory failure.** It is compiled with the *new* hardware's pool - 256 KiB
   against the DM42's 64 KiB, and 200 free regions against 50 - and its C stack is
-  the host thread's 8 MiB. Recursion depth, pool exhaustion and any
+  the host's default thread stack, 8 MiB under the usual `ulimit -s`: `t47` runs
+  the calculator on the main thread, and the GUI on the `g_thread_new` thread
+  `src/c47-gtk/hal/gui.c` starts, which takes the same default. Recursion depth, pool exhaustion and any
   multi-kilobyte local are hardware questions a host build answers wrongly, not
   slowly. `bash scripts/test/run-stackprof.sh` profiles every platform with one
   instrument; see [docs/memory.md](docs/memory.md).
@@ -285,15 +287,15 @@ catalogue. Read it before trusting any lane result.
 - **The DM42 build has four feature packages, and which of them link moves with
   the tree and the compiler.** `DMCP_PACKAGE` trades functions for flash, so each
   package has its own set of built code; upstream's pipeline builds package 4
-  only (`make dist_dmcp`). With Arm's 14.2.Rel1 binary standing in for the
-  `arm-none-eabi-gcc` 14.2.1 that upstream's `ubuntu:25.10` CI installs, upstream
-  `8e872462c` links all four into the 704 KiB FLASH region, with 26,976, 25,232,
-  25,968 and 64,688 bytes left in packages 1 to 4; the same binary overflows
-  packages 1, 2 and 3 at `7f030deba` (by 1,536, 512 and 1,232 bytes), and
-  Ubuntu 24.04's 13.2.1 overflowed them at `ad322d6a3`. This repo's stackprof lane installs the runner image's
-  `gcc-arm-none-eabi`: on the `ubuntu-26.04` image `test-stackprof.yml` names,
-  that is upstream CI's package version, 14.2.1, linking with binutils 2.45
-  where upstream's links with 2.42.
+  only (`make dist_dmcp`). This repo's stackprof lane installs the runner
+  image's `gcc-arm-none-eabi`: on the `ubuntu-26.04` image `test-stackprof.yml`
+  names, that is upstream CI's package version, 14.2.1, linking with binutils
+  2.45 where upstream's links with 2.42. Under Ubuntu 26.04's own 14.2.1 and
+  binutils 2.45.50, wiped build directories and ccache off, upstream `902dd5f74`
+  links all four into the 704 KiB FLASH region, with 16,104, 14,912, 14,848 and
+  53,648 bytes left in packages 1 to 4. Arm's 14.2.Rel1 binary overflows packages
+  1, 2 and 3 at `7f030deba` (by 1,536, 512 and 1,232 bytes), and Ubuntu 24.04's
+  13.2.1 overflowed them at `ad322d6a3`.
   Measure the package you mean with `make PKG=n dmcp_pkgn` under the compiler
   you care about, at the commit you care about, not "the DM42".
 - **A lane failing does not mean this repo changed.** Every lane resolves upstream

@@ -102,7 +102,7 @@ to reproduce a CI coverage failure.
   probe survives.
 
   **`t47` needs a display even with no keyboard involved.** It is the same GTK
-  binary as `c47` and calls `gtk_init` (`src/c47-gtk/c47-gtk.c:444`)
+  binary as `c47` and calls `gtk_init` (`src/c47-gtk/c47-gtk.c:488`)
   unconditionally after its argument loop, so on a machine with no display server
   it exits 1 with "cannot open display" whatever `--headless` says. A desktop hides this: `DISPLAY`, or merely
   `XDG_RUNTIME_DIR` with a Wayland session, is enough for GTK to find a backend.

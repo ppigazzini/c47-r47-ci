@@ -1,6 +1,6 @@
 # Debugging c43
 
-Audit basis: upstream `8e872462c930f2575d2ffe34cfe20369fa4eca00`, 2026-11-03.
+Audit basis: upstream `902dd5f741f7ccecc7a52d073980601f4bf300e9`, 2026-11-27.
 
 Which detector can see which bug, how to run it, and the ways this project has
 already fooled itself. If you read one page before chasing a bug in C47, read
@@ -24,8 +24,8 @@ recognise is in [glossary.md](glossary.md).
 
 Verified in `src/c47/` of the upstream clone:
 
-- `ram` is a single `uint32_t *` (`c47.h:336`), `malloc`ed once in
-  `config.c:1825`: `ram = (uint32_t *)malloc(TO_BYTES(RAM_SIZE_IN_BLOCKS));`
+- `ram` is a single `uint32_t *` (`c47.h:341`), `malloc`ed once in
+  `config.c:1872`: `ram = (uint32_t *)malloc(TO_BYTES(RAM_SIZE_IN_BLOCKS));`
 - The calculator sub-allocates from it via `allocC47Blocks` -> `freeListAlloc`
   (`memory.c:76`, `core/freeList.c`).
 - GMP is separate: `allocGmp`/`reallocGmp`/`freeGmp` (`memory.c`) are installed
@@ -45,7 +45,7 @@ Consequences, and they are the whole reason this page exists:
 ## 2. The block, and the stride the canary must use
 
 This is the single most important number on this page. From
-`src/c47/defines.h:2452-2458`:
+`src/c47/defines.h:2446-2452`:
 
 ```c
 #define BPB                 2 // 2^BPB = number of bytes per block
@@ -60,7 +60,7 @@ This is the single most important number on this page. From
   **up**; `TO_BYTES` is an exact shift.
 - A C47 pointer is a **16-bit index into `ram`**; `C47_NULL = 65535 = 0xffff`
   is reserved, which is why RAM must stay below `2^16 - 1` blocks.
-- `RAM_SIZE_IN_BLOCKS` (`defines.h:2285-2293`): simulator and testSuite
+- `RAM_SIZE_IN_BLOCKS` (`defines.h:2279-2287`): simulator and testSuite
   (`!DMCP_BUILD`) get `RAM_SIZE_IN_BLOCKS_NEW_HW` = **65534 blocks = 262136
   bytes**. DM42 (DMCP, old HW) gets 16384 blocks = 65536 bytes. DMCP5 gets
   65534.
@@ -304,15 +304,15 @@ this prose each time.
 
 The item sweep carries scalar operands only, so matrix overruns never trigger
 through it - see 4.1 for why matrix operands were reverted rather than kept.
-`fnInsCol`/`fnInsRow` are real (`ui/matrixEditor.c:285`/`:257`) but need an
+`fnInsCol`/`fnInsRow` are real (`ui/matrixEditor.c:284`/`:256`) but need an
 editor key context, so the headless sweep cannot reach the editor path either.
-(The empty `fnInsCol`/`fnInsRow` at `items.c:1352-1354` are catalog-generator
+(The empty `fnInsCol`/`fnInsRow` at `items.c:1336-1338` are catalog-generator
 stubs under `#if defined(GENERATE_CATALOGS) || defined(GENERATE_TESTPGMS)`, not
 the build's definitions.)
 
 **A live-region sweep needs a reset hook, or it reports the reset.** A block that
 is never freed is never checked at free time, so the sweep has to walk a registry
-the wrappers keep. `doFnReset` (`config.c:1814-1827`) `memset`s the whole pool and
+the wrappers keep. `doFnReset` (`config.c:1861-1874`) `memset`s the whole pool and
 re-forms the free list to one region **without a single `free`**, so from that
 point every registered pointer is stale and its guard bytes read as zero. Without
 a `poolGuardResetRegistry()` call there, a corpus run reports the reset itself as
@@ -434,7 +434,7 @@ so adding a free inside would double-free.
 
 ### 6.2 The attribution trap
 
-Upstream's own `items.c:641` diagnostic prints the **running total** after each
+Upstream's own `items.c:619` diagnostic prints the **running total** after each
 function. Reading it as a per-function attribution produced a completely wrong
 audit scope (golden/power/root) when the real trigger was CHS. The first
 non-zero total appears "after STO" and means nothing about where the leak is.
@@ -467,12 +467,12 @@ Three gotchas, all load-bearing:
   tree: `BUILD_DIR` and `HARNESS_WORK` are both overridable, and every lane wipes
   `$HARNESS_WORK/upstream` on entry, so two lanes sharing one `HARNESS_WORK`
   corrupt each other whatever the build dir says. The default here is
-  `build.coverage` (`run-coverage.sh:32`).
+  `build.coverage` (`run-coverage.sh:31`).
 
 ### 7.1 The whitelist is the real coverage gate
 
 `Func: fnX` is resolved by a linear search of `funcTestNoParam[]`
-(`testSuite.c:7898`). Unregistered functions return "cannot find the function to
+(`testSuite.c:8304`). Unregistered functions return "cannot find the function to
 test". Whole **core** subsystems sit at 0% purely because their entry points are
 unregistered, not because they are hard to test.
 
@@ -604,9 +604,9 @@ The equation lane has a clean baseline: a 120 s campaign finds nothing.
 The restore lane's hexDump finding - the byte count and the dump lines both come
 from the file on trust - is **real and confirmed**: replacing one dump line of a
 valid `backup.cfg` with two characters gives a heap over-read in
-`restoreStateValue`'s hexDump branch (the `*v` reads, `saveRestoreBackup.c:694`),
-and a region count of 100000 gives an out-of-bounds write (the `*buf` store,
-`:698`), both under ASan on `3c84890a1`. The archived minimal file
+`restoreStateValue`'s hexDump branch in `saveRestoreBackup.c` (the `*v` reads),
+and a region count of 100000 gives an out-of-bounds write (the `*buf` store),
+both under ASan on `3c84890a1`. The archived minimal file
 `scripts/test/tooling/fuzz-restore-repro/min-hexdump-oob.cfg` does **not**
 reproduce standalone on master through the current harness (measured clean on
 both an unfixed and a fixed tree); it is kept as a seed, not as a repro. Fixed
@@ -625,7 +625,7 @@ The only lane with a gate knob (`VALGRIND_GATE`) that defaults on. Full corpus, 
 Four hard-won points:
 
 - **memcheck prints basenames.** A detector that matches the literal string
-  `src/c47/` against frames that read `matrixEditor.c:1021` matches nothing, and
+  `src/c47/` against frames that read `matrixEditor.c:959` matches nothing, and
   the gate is **inert** - it has been, detecting zero of six real findings. The
   matcher builds its owner map from `find "$UPSTREAM_DIR/src/c47" -printf '%f'`.
   Attribute access errors to the
@@ -709,14 +709,16 @@ and the decNumber shift then aborts the run - export
 testSuite binary directly with it, for the real tally.
 
 ASan checks nothing inside `decFinalize` (`dep/decNumberICU/decCommon.c`) in the
-two analysis workflows. That function reads its fold-down buffer after the block
-declaring it closes, a use-after-scope ASan aborts on and no `ASAN_OPTIONS`
-switch reaches, so the ASan job applies
+two analysis workflows: the ASan job applies
 `scripts/test/tooling/asan-decfinalize.patch`, which marks it
-`no_sanitize("address")`: the attribute upstream already puts on
-`decFloatFromBCD`, which reads the same buffer when the fold-down fills all 34
-digits. The patch stops applying, and fails the job, once upstream edits those
-lines.
+`no_sanitize("address")`, the attribute upstream also puts on
+`decFloatFromBCD`. Nothing needs that exclusion at the audit basis. Upstream
+declares the fold-down buffer with the function's locals (`decCommon.c:240`,
+`747a5398d`), so the use-after-scope read the patch hid is gone, and the patch
+still applies, because its context sits above that edit (`git apply --check`
+passes at `902dd5f74`). The job therefore keeps a blind spot no finding
+justifies, and nothing fails to say so; ASan sees `decFinalize` again only once
+both workflows stop applying the patch.
 
 GTK leak attribution: a finding is a c43 bug only if the **direct allocating
 frame** is in `src/c47*`/`src/t47`, or c43 drops a documented **transfer-full**
@@ -762,19 +764,20 @@ Every one of these has silently passed a broken thing at least once.
 5. **`grep` with no match under `set -Eeuo pipefail` aborts the lane.** A
    comments-only baseline made the diff step exit 1. Wrap: `{ grep ... || true; }`.
 6. **A stale build is not evidence** (Section 7 method discipline in [testing.md](testing.md)).
-7. **Stale `src/generated/` shadows the build dir.** `src/c47/meson.build` sets
-   `c47_inc = include_directories('.', '../generated')`, so the gitignored,
-   hand-populated `src/generated/*` is on the include path and **shadows** the
-   freshly regenerated build-dir headers. Those files are populated by the
-   Makefile's `install -C` step, **not by ninja**, so building a single target
-   leaves them stale - producing errors like `const39_fpfToMph undeclared` even
-   though the build dir is correct. Upstream's `AGENTS.md` section 10 settles the
-   remedy: `make clean`, then the target, after any branch switch or merge, and
-   hand-installing the headers over the top is not the fix.
-   `src/generated/constantsVerification.txt` is tracked and regenerated by
-   every testSuite build; upstream `AGENTS.md` section 10 says to restore it with
-   `git checkout --` and never commit it, and a history rewrite needs it restored
-   first.
+7. **`src/generated/` is not what a build compiles.** `src/c47/meson.build`
+   sets `c47_inc = include_directories('.')`, so every C47 target takes its
+   generated headers from its own build directory. `make sim` and `make simr47`
+   copy them into the gitignored `src/generated/` for tools outside Meson
+   (`Makefile:121-137`), and the `clean` step `make test` runs deletes them
+   (`Makefile:51`), so a copy there may come from another branch or be absent.
+   This repo's `run-framac.sh` is such a tool: it certifies the full slice
+   against `src/generated/constantPointers.h` when the file is there, whatever
+   branch wrote it, and falls back to its stub headers when it is not. Upstream
+   `AGENTS.md` section 10 still blames stale `src/generated/` files for a build
+   that fails for no visible reason; its `make clean` rule stands either way.
+   `src/generated/constantsVerification.txt` is tracked and regenerated by every
+   testSuite build; section 10 says to restore it with `git checkout --` and
+   never commit it, and a history rewrite needs it restored first.
 8. **`ninja -C $BUILD_DIR src/c47/vcs.h` first, always.** Meson does not wire the
    generated `vcs.h` as a dependency of every source, so a fresh parallel
    testSuite-only build races.
@@ -800,7 +803,7 @@ Every one of these has silently passed a broken thing at least once.
     orphaned). A **gdb hardware watchpoint** on
     `dynamicSoftmenu[0].menuContent` finds a culprit that no source grep can -
     a field nulled without freeing writes nothing textually greppable. (In
-    `runPgm` (`testSuite.c:868`), the buffer is freed before the pointer is
+    `runPgm` (`testSuite.c:892`), the buffer is freed before the pointer is
     dropped.)
 14. **GTK transfer-full vs transfer-none** (Section 11).
 15. **A gate can be inert for its whole life** - the valgrind basename bug
@@ -840,7 +843,7 @@ Every one of these has silently passed a broken thing at least once.
 22. **A lane can pass on every desktop and fail on every runner, and the reason
     is `gtk_init`.** `c47`, `r47` and `t47` all run `main()` in
     `src/c47-gtk/c47-gtk.c` (`t47` is a copy of `c47` or `r47`), and it calls
-    `gtk_init` (`c47-gtk.c:444`) unconditionally after its argument loop - so
+    `gtk_init` (`c47-gtk.c:488`) unconditionally after its argument loop - so
     with no display it exits **1** with "cannot open display", whatever front
     end argv[0] selects and whether or not `--headless` is passed. A
     desktop hides it completely: `DISPLAY`, or just `XDG_RUNTIME_DIR` under a

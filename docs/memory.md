@@ -1,6 +1,6 @@
 # Memory Architecture
 
-Audit basis: upstream `8e872462c930f2575d2ffe34cfe20369fa4eca00`, 2026-11-03.
+Audit basis: upstream `902dd5f741f7ccecc7a52d073980601f4bf300e9`, 2026-11-27.
 
 Where C47's memory physically lives on **each supported platform**, what bounds
 each region, where the platforms disagree, and how to measure any of it. Read it
@@ -21,16 +21,16 @@ allocates it there. Section 3 gives upstream's other reading.
 
 | arena | who bounds it | what C47 puts there | what exhaustion looks like | what detects it |
 |---|---|---|---|---|
-| **C stack** | the scheduler on DMCP (a task stack out of the firmware heap), or the host thread - at a size DMCP does not document | every call frame; the numeric kernels' multi-kilobyte local buffers | silent corruption of whatever lies below, then a hard fault | **nothing** - no guard page, no software check, and Cortex-M4 has no `MSPLIM` |
+| **C stack** | the scheduler on DMCP (a task stack out of the firmware heap, at a size DMCP does not document), or on a host the thread the calculator code runs on (Section 2) | every call frame; the numeric kernels' multi-kilobyte local buffers | silent corruption of whatever lies below, then a hard fault | **nothing** - no guard page, no software check, and Cortex-M4 has no `MSPLIM` |
 | **firmware heap** | the DMCP allocator's arena, or the host `malloc` | one `malloc` for the pool (`config.c`), plus GMP's every long integer and, on firmware, every GMP temporary over 1 KiB | `malloc` returns NULL; a GMP request stops on the bug screen and resets (`gmpAllocFailed`, `src/c47/memory.c:130-142`) | `sys_free_mem()`; the pool's own accounting sees only itself |
-| **C47 pool** | `RAM_SIZE_IN_BLOCKS`, inside that one `malloc` | registers, programs, matrices, subroutine levels | on a host, `MAX_ALLOCATED_REGIONS` (`src/c47/c47.h:361`); on firmware that symbol does not exist, so wrong answers with no diagnostic | the leak and testmem lanes; the pool canary |
+| **C47 pool** | `RAM_SIZE_IN_BLOCKS`, inside that one `malloc` | registers, programs, matrices, subroutine levels | on a host, `MAX_ALLOCATED_REGIONS` (`src/c47/c47.h:366`); on firmware that symbol does not exist, so wrong answers with no diagnostic | the leak and testmem lanes; the pool canary |
 | **`.data`/`.bss`** | the linker script | the mutable globals that are the calculator's state - [codebase.md](codebase.md) Section 7 | link failure, so never at run time | the build |
 
 Two consequences a newcomer gets wrong:
 
 - **The pool is not the heap, and pool accounting cannot see the stack.** A
   nested engine evaluation costs 12 bytes of pool for its subroutine level
-  (`allocC47Blocks(3)`, `src/c47/programming/lblGtoXeq.c:171`) and a kilobyte or
+  (`allocC47Blocks(3)`, `src/c47/programming/lblGtoXeq.c:170`) and a kilobyte or
   more of C stack for its frames (`run-stackprof.sh` prints the figure per
   platform). `getFreeRamMemory()`, the leak lanes and
   `--testmem` measure the first and are blind to the second - which is the one
@@ -61,7 +61,7 @@ python3 scripts/test/tooling/platform-limits.py <c43-clone>
 | C47 pool | **64 KiB** | 256 KiB | **256 KiB** |
 | `MAX_FREE_REGIONS` | **50** | 200 | **200** |
 | `MAX_ALLOCATED_REGIONS` | not defined | not defined | 5000 |
-| stack a program runs on | **disputed** (Section 3): this repo reads a scheduler task stack out of the 90,104 B arena, **24,568 B** left after the pool and shared with GMP; upstream's `tools/pgemu` reads the 8,104 B below the initial MSP | a task stack inside the **~152 KiB** shared heap-and-stack region below the MSP | the host thread's, 8 MiB by default on Linux |
+| stack a program runs on | **disputed** (Section 3): this repo reads a scheduler task stack out of the 90,104 B arena, **24,568 B** left after the pool and shared with GMP; upstream's `tools/pgemu` reads the 8,104 B below the initial MSP | a task stack inside the **~152 KiB** shared heap-and-stack region below the MSP | the GUI's `calculator` thread, started by `g_thread_new` (`src/c47-gtk/hal/gui.c:36`) at the platform's default thread size - on Linux the `ulimit -s` soft limit, 8 MiB by default, and 2 MiB when that limit is unlimited; `t47`, `c47 --headless` and the testSuite run on the main thread |
 | MSP band (handlers and boot) | ~2.4 KiB on this repo's reading | ~148 KiB, shared with the heap | n/a |
 | optimisation | `-Os`, no LTO | `-Os`, no LTO | `-O0` for `make simc47`, `b_lto=true` pinned per target |
 
@@ -88,7 +88,7 @@ Two smaller divergences with real consequences:
 `DMCP_PACKAGE` selects which functions are compiled in, so the DM42 has one
 memory model but four different sets of built code - and therefore four different
 largest-frame lists and worst-case paths. Each package's `#if` block in `src/c47/defines.h` opens with a
-comment naming what it carries - `:221`, `:240`, `:259` and `:283`; the free-byte
+comment naming what it carries - `:224`, `:243`, `:262` and `:286`; the free-byte
 figures in those comments are upstream's notes, not a measurement of the tree
 they sit in, and the feature list is not always the block either: package 1's
 names ELEC and fast financial functions, and its block undefines both. Read the
@@ -104,10 +104,12 @@ is the minimal build the Makefile defaults to and upstream's pipeline compiles.
 704 KiB internal `FLASH` region (`src/c47-dmcp/stm32_program.ld`); the same
 script places the GMP multiplication and division tiers that the 3,328-bit
 long-integer ceiling never reaches in QSPI instead (`stm32_program.ld:72-111`).
-With Arm's 14.2.Rel1 binary standing in for the `arm-none-eabi-gcc` 14.2.1 that
-upstream's `ubuntu:25.10` CI installs, wiped build directories and ccache off,
-the audit basis links all four packages, with 26,976, 25,232, 25,968 and 64,688
-bytes left in packages 1 to 4; the same binary overflows packages 1, 2 and 3 at
+With Ubuntu 26.04's own `gcc-arm-none-eabi` 14.2.1 and binutils 2.45.50, wiped
+build directories and ccache off, the audit basis links all four packages, with
+16,104, 14,912, 14,848 and 53,648 bytes left in packages 1 to 4: 704 KiB less
+the `C47_flash.bin` each build writes, which ends where the last `FLASH` section
+of `C47.elf` ends. Arm's 14.2.Rel1 binary, standing in for the 14.2.1 that
+upstream's `ubuntu:25.10` CI installs, overflows packages 1, 2 and 3 at
 `7f030deba`, by 1,536, 512 and 1,232 bytes. Ubuntu 24.04's 13.2.1 overflowed 1,
 2 and 3 at `ad322d6a3` already. This repo's stackprof lane
 installs the runner image's `gcc-arm-none-eabi`: on the `ubuntu-26.04` image
@@ -293,14 +295,14 @@ of them are design decisions worth knowing before you touch them:
 
 - **The modulo pair takes its buffer from the heap, at a precision that splits
   by hardware.** `WP34S_Mod` and `WP34S_BigMod`
-  (`src/c47/mathematics/wp34s.c:2855`, `:2881`) each carry a
+  (`src/c47/mathematics/wp34s.c:2965`, `:2991`) each carry a
   `HARDWARE_MODEL == HWM_DM42` branch. On the DM42 both reduce at 2139 digits in
   a 1436-byte `REAL_T_ALLOC` buffer; every other build allocates 12321 digits
   (8224 bytes) the same way and reduces at 6147 (`WP34S_Mod`) or 12321
   (`WP34S_BigMod`). Both raise `ERROR_RAM_FULL` when the allocation fails.
   Because `HARDWARE_MODEL` is undefined on host builds, the simulator runs the
   wide side and cannot show the DM42's 2139-digit reduction. The pool-allocating
-  `_Pauli` variants (`:2805`-`:2846`) sit inside `#if 0`, so the -NaN defect
+  `_Pauli` variants (`:2915`-`:2956`) sit inside `#if 0`, so the -NaN defect
   upstream records above them belongs to code no build compiles.
 - **The angle-reduction buffers are heap, at the largest size that did not
   crash.** `src/c47/registerValueConversions.c:2283-2284` takes both 2139-digit
@@ -480,15 +482,18 @@ column carries an unknown constant and compares only with itself.
   and it is cheaper than it looks on the host: the firmware already paints new
   task stacks with `0xA5` (four `#165` immediates in the image), so the mark can
   be read back without painting anything first.
-- **The frames of packages 1, 2 and 3 under the lane's toolchain.** At the audit
-  basis all three link under the 14.2 proxy with over 24 KiB to spare (Section
-  2), and the lane's 14.2.1 links with binutils 2.45 rather than 2.42, so whether
-  the lane gets an ELF for each is read from its run, not from here; packages 2
-  and 3 carry the stack-heaviest functions.
+- **The frames of packages 1, 2 and 3 under the lane's toolchain.** At the
+  audit basis all three link under the lane's own 14.2.1 with over 14 KiB to
+  spare (Section 2), so the lane gets an ELF for each; whether it still does is
+  read from its run, not from here. Packages 2 and 3 carry the stack-heaviest
+  functions.
 - **The macOS and Windows simulators.** Their compile-time limits are in the
   matrix, which is a preprocessor answer and needs no host. Their frames and
   their thread stack limits are not measured; the lane profiles the host it runs
-  on, and CI runs Linux.
+  on, and CI runs Linux. The GUI's calculator thread takes the platform's default
+  size for a new thread, which is not the main thread's everywhere - Apple
+  documents 512 KiB for a secondary thread - so the Linux figure in Section 2
+  does not carry over.
 - **Interrupt and DMCP reserve.** Neither is measured, and both come out of the
   same band.
 - **Whether the numbers hold on silicon.** They are read from images and ELFs.

@@ -14,7 +14,7 @@ upstream c43 files over any note in this repository when the two disagree.
 - `docs/appnotes/` - first-party application notes, including the `.d47` file-format spec
 - `docs/authoring.md` - the rule set for the manual and the application notes; upstream `AGENTS.md` section 1 binds agents to it too
 - `tools/pgemu/` - runs a built `.pgm`/`.pg5` under an emulated Cortex-M; its `MEASUREMENTS.md` states upstream's DM42 and DM42n stack figures, which read the DM42 differently from this repo ([memory.md](memory.md) Section 3)
-- `res/SCRIPTS/cli_automation_examples.txt` - the DSL's own reference, maintained by upstream: worked `--exec` examples for screenshots, stat graphs, programmed solve/draw, state save/load, the keyboard path and the power cycle. Upstream `AGENTS.md` section 9 forbids any `t47` or `c47` run until it is read in full, freshly each session; it is the source for which names are scriptable and which need `press`. One caveat measured on Linux: it says `c47` chdirs to its own folder, but that chdir is `__APPLE__`-only (`c47-gtk.c:76`), so on Linux `c47` still needs the repo root as cwd
+- `res/SCRIPTS/cli_automation_examples.txt` - the DSL's own reference, maintained by upstream: worked `--exec` examples for screenshots, stat graphs, programmed solve/draw, state save/load, the keyboard path and the power cycle. Upstream `AGENTS.md` section 9 forbids any `t47` or `c47` run until it is read in full, freshly each session; it is the source for which names are scriptable and which need `press`. One caveat measured on Linux: it says `c47` chdirs to its own folder, but that chdir is `__APPLE__`-only (`c47-gtk.c:115`), so on Linux `c47` still needs the repo root as cwd
 - Community wiki build instructions: <https://gitlab.com/h2x/c47-wiki/-/wikis/Build-instructions>
 - Project wiki: <https://gitlab.com/rpncalculators/c43/-/wikis/home>
 
@@ -156,8 +156,8 @@ Notes that are easy to lose:
   is in our warnings lane.
 - MSan requires **every** linked dependency instrumented, including libc
   surrogates - which is why it is unbuildable here (GMP).
-- TSan is irrelevant to a single-threaded simulator unless a threaded HAL
-  appears.
+- TSan applies to the GUI simulator, which runs the calculator code on its own
+  thread beside GTK's (`src/c47-gtk/hal/gui.c`); no lane here builds it.
 
 ### Recursion guards on an embedded C stack
 
@@ -315,8 +315,10 @@ Embedded-world patterns for the high-level modules (the module-to-domain map is
   GUIs on MCUs (invalidation, task-based rendering) -
   https://docs.lvgl.io/master/main-modules/draw/draw_pipeline.html
 - Key scanning and debouncing (the keyboard driver): Ganssle, "A Guide to
-  Debouncing" - the standard reference, with measurements -
-  http://www.ganssle.com/debouncing.htm
+  Debouncing" - the standard reference, with measurements. The author has
+  retired ganssle.com and every page there now redirects to its home page, so
+  this is the Internet Archive's copy -
+  https://web.archive.org/web/20261003021807/https://www.ganssle.com/debouncing.htm
 - Real-time memory allocation (the block pool and `freeList.c`'s peer
   group): TLSF - the constant-time, low-fragmentation allocator for RTOS use
   - http://www.gii.upv.es/tlsf/
