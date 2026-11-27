@@ -6,7 +6,7 @@ Where C47's memory physically lives on **each supported platform**, what bounds
 each region, where the platforms disagree, and how to measure any of it. Read it
 before changing anything that allocates, recurses, or sizes a buffer.
 
-[01-codebase.md](01-codebase.md) Section 6 owns the **C47 pool**: block numbers,
+[codebase.md](codebase.md) Section 6 owns the **C47 pool**: block numbers,
 the free list, program memory growing downward. This page is the machine under
 that pool - the SRAM it is carved out of, the stack a program runs on, and the
 firmware or host that hands out both. Whether on the DM42 those last two are the
@@ -24,7 +24,7 @@ allocates it there. Section 3 gives upstream's other reading.
 | **C stack** | the scheduler on DMCP (a task stack out of the firmware heap), or the host thread - at a size DMCP does not document | every call frame; the numeric kernels' multi-kilobyte local buffers | silent corruption of whatever lies below, then a hard fault | **nothing** - no guard page, no software check, and Cortex-M4 has no `MSPLIM` |
 | **firmware heap** | the DMCP allocator's arena, or the host `malloc` | one `malloc` for the pool (`config.c`), plus GMP's every long integer and, on firmware, every GMP temporary over 1 KiB | `malloc` returns NULL; a GMP request stops on the bug screen and resets (`gmpAllocFailed`, `src/c47/memory.c:130-142`) | `sys_free_mem()`; the pool's own accounting sees only itself |
 | **C47 pool** | `RAM_SIZE_IN_BLOCKS`, inside that one `malloc` | registers, programs, matrices, subroutine levels | on a host, `MAX_ALLOCATED_REGIONS` (`src/c47/c47.h:361`); on firmware that symbol does not exist, so wrong answers with no diagnostic | the leak and testmem lanes; the pool canary |
-| **`.data`/`.bss`** | the linker script | the mutable globals that are the calculator's state - [01-codebase.md](01-codebase.md) Section 7 | link failure, so never at run time | the build |
+| **`.data`/`.bss`** | the linker script | the mutable globals that are the calculator's state - [codebase.md](codebase.md) Section 7 | link failure, so never at run time | the build |
 
 Two consequences a newcomer gets wrong:
 
@@ -92,7 +92,7 @@ comment naming what it carries - `:221`, `:240`, `:259` and `:283`; the free-byt
 figures in those comments are upstream's notes, not a measurement of the tree
 they sit in, and the feature list is not always the block either: package 1's
 names ELEC and fast financial functions, and its block undefines both. Read the
-block, or `gcc -E -dM` ([00-architecture.md](00-architecture.md) Annex A).
+block, or `gcc -E -dM` ([architecture.md](architecture.md) Annex A).
 Package 3 is the only one with `EIGEN`, `ELEC` and the analytical TVM formulas;
 package 2 the only one with the full `X.FN` menu (1 strips the elliptic
 functions, 3 and 4 also Bessel and the orthogonal polynomials); package 1 the
@@ -127,7 +127,7 @@ and `.bss` in SRAM2 and claims **none** of SRAM1: all of it belongs to DMCP.
 
 DMCP states none of this. The numbers below are read out of the shipped image
 `DMCP_flash_3.29_DM42-3.26.bin` (sha256 `c81e0dee...b2b29`) by
-[`scripts/test/tooling/dmcp-stackband.py`](../scripts/test/tooling/dmcp-stackband.py),
+[`scripts/test/tooling/dmcp-stackband.py`](https://github.com/ppigazzini/c47-r47-ci/blob/main/scripts/test/tooling/dmcp-stackband.py),
 which prints the evidence for each one:
 
 ```sh
@@ -160,7 +160,7 @@ band. It is what is left of the arena once C47's pool is taken:
 ```
 
 GMP is in that number, not beside it: `allocGmp` rounds for accounting and then
-calls libc `malloc` ([01-codebase.md](01-codebase.md) Section 6), so every long
+calls libc `malloc` ([codebase.md](codebase.md) Section 6), so every long
 integer competes with the stack a program is running on - and so does every GMP
 temporary over 1 KiB, which the firmware's GMP takes from that allocator rather
 than with `alloca` (Section 7). A request the arena cannot meet never reaches
@@ -268,7 +268,7 @@ The counter is taken at each engine's own entry - `solver/integrate.c`,
 Re-measure `run-nestcheck.sh` against this cap before quoting a crash from it.
 
 The per-level chains and their measured cost live in
-[`scripts/test/stackprof-baseline.txt`](../scripts/test/stackprof-baseline.txt),
+[`scripts/test/stackprof-baseline.txt`](https://github.com/ppigazzini/c47-r47-ci/blob/main/scripts/test/stackprof-baseline.txt),
 which the stack lane re-measures on every run and gates on when
 `STACKPROF_GATE=1`. Read the numbers there, not here; the lane also prints how
 many levels fit each platform's band. On this repo's reading of the image,
@@ -361,8 +361,8 @@ The lane profiles each DM42 package, the DM42n and the host simulator with one
 instrument, so the platform comparison is measured rather than assumed. It reads
 frame sizes out of the disassembly for two instruction sets - Thumb and x86-64 -
 and the ISA is detected from the disassembly, so the same command serves a
-firmware ELF and a simulator binary. [07-ci.md](07-ci.md) has the lane contract;
-[scripts/test/README.md](../scripts/test/README.md) has what each script does.
+firmware ELF and a simulator binary. [ci.md](ci.md) has the lane contract;
+[scripts/test/README.md](https://github.com/ppigazzini/c47-r47-ci/blob/main/scripts/test/README.md) has what each script does.
 
 **The profiler is calibrated against the compiler on every run, once per
 instruction set.** It compares every unambiguous static frame it extracts against

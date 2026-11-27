@@ -23,7 +23,7 @@ index 4de5b560b..9344f055a 100644
  
 +
 +#if defined(POOL_GUARD)
-+// POOL_GUARD: the pool canary of docs/05-debugging.md Section 5. Every pool block is over-allocated by
++// POOL_GUARD: the pool canary of docs/debugging.md Section 5. Every pool block is over-allocated by
 +// POOL_GUARD_BLOCKS blocks whose bytes are a hash of their own ADDRESS (never a constant: a copy overrun whose
 +// source is an adjacent guard would otherwise carry a matching canary into the target and mask itself).
 +// All four wrappers inflate identically - the allocator stores no sizes, so an un-inflated free corrupts the free list.

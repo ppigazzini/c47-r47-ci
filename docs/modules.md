@@ -7,10 +7,10 @@ program actually contains. This page is the inventory of the **high-level
 modules** - each named by its canonical domain term, with the structure a
 maintainer needs before opening the files - so that when a module needs work,
 the right references and patterns can be found instead of reinvented. The
-curated links live in [08-references.md](08-references.md); the layering and
-dependency evidence in [00-architecture.md](00-architecture.md) Section 2; the
+curated links live in [references.md](references.md); the layering and
+dependency evidence in [architecture.md](architecture.md) Section 2; the
 file-by-file map and the key-to-screen control flow in
-[01-codebase.md](01-codebase.md). This page does not restate those - where a
+[codebase.md](codebase.md). This page does not restate those - where a
 fact lives there, it is cited, not copied.
 
 The headline that is easy to miss: **C47 embeds several complete language
@@ -47,7 +47,7 @@ table into the user's program.
 
 **The store.** Programs are one contiguous byte stream in the pool, programs
 separated by `END`, the whole area terminated by the two-byte `.END.`;
-[01-codebase.md](01-codebase.md) Section 10 owns the byte-walk details. Every
+[codebase.md](codebase.md) Section 10 owns the byte-walk details. Every
 edit or load re-derives the symbol tables by a single forward scan,
 `scanLabelsAndPrograms()` (`manage.c:120`): `labelList_t` records
 `{program, step, labelPointer, instructionPointer}` where **`step < 0` marks a
@@ -65,7 +65,7 @@ shift the byte stream and re-scan.
 **The virtual machine.** `runProgram` (`lblGtoXeq.c:973`) is the
 fetch-decode-execute loop: fetch at `currentStep`, widen two-byte opcodes,
 execute through the same `reallyRunFunction` dispatch the keyboard uses
-([00-architecture.md](00-architecture.md) Section 4), then advance by the
+([architecture.md](architecture.md) Section 4), then advance by the
 step's decoded length. Subroutine state is a **doubly-linked list of
 pool-allocated activation records**, `subroutineLevelHeader_t`
 (`typeDefinitions.h:479`): return program + step, counts of local flags and
@@ -111,7 +111,7 @@ commands in one table (`dsl.c:1449`): state (`reg`, `var`, `flag`,
 `nim`, `item`), capture (`snap`). Everything a script can do funnels into the
 same dispatch and key paths as the keyboard - the DSL adds no second
 semantics. Upstream's `res/SCRIPTS/cli_automation_examples.txt` is the usage
-reference ([08-references.md](08-references.md)). One trap this repo has hit:
+reference ([references.md](references.md)). One trap this repo has hit:
 `var x` resolves single letters as *register* names before named variables,
 so `[var x]` reads stack register X - do not use it as evidence about a named
 variable `x`.
@@ -142,7 +142,7 @@ A register is a 32-bit descriptor, `registerHeader_t`
 a 5-bit tag (angular mode, integer base or sign). The consequences:
 
 - **the type system is 4 bits** - every engine dispatches on `dataType_t`
-  through per-operation tables ([01-codebase.md](01-codebase.md) Section 6
+  through per-operation tables ([codebase.md](codebase.md) Section 6
   owns the data model);
 - a matrix header packs rows and columns into **12 bits each**
   (`typeDefinitions.h:444`), so 4095 is the hard dimension limit;
@@ -175,7 +175,7 @@ progress display runs only at depth 1 (`solve.c:435`), and one shared counter
 caps PLOT, INT and SOLVE
 together, stopping a self-referential nest from overflowing the C stack
 (`defines.h`, `MAX_ENGINE_NESTING_DEPTH`; the escape analysis and the stack-budget
-question live in [08-references.md](08-references.md), "Recursion guards on
+question live in [references.md](references.md), "Recursion guards on
 an embedded C stack"). The grapher takes one engine level for the whole sweep
 (`graph.c:2959`) and PLOT is refused at any nonzero depth (`graph.c:2782`), so
 the per-pixel evaluation in `execute_rpn_function` (`graph.c:77`), which runs
@@ -205,10 +205,10 @@ pre-indirection value). The documented invariant: **`tam.mode` non-zero is
 the definition of "TAM is active"** - test that, not `calcMode`.
 
 **One buffer, five editors.** All modal entry shares `aimBuffer`
-([00-architecture.md](00-architecture.md) Section 2.1 owns that fusion and
+([architecture.md](architecture.md) Section 2.1 owns that fusion and
 its cost); `addItemToBuffer` (`bufferize.c:479`) routes by mode. The key-to-
 screen control flow, including where assignments and shift planes resolve, is
-[01-codebase.md](01-codebase.md) Section 10 - user key assignments live in
+[codebase.md](codebase.md) Section 10 - user key assignments live in
 the config as `kbd_usr[37]` (`typeDefinitions.h:341` block), one entry per
 physical key.
 
@@ -250,7 +250,7 @@ opened each level. The catalogs are generated at build time into
 that ordering on startup.
 
 CI asserts the screen in two ways. `graphs_cov.txt` and `nested_cov.txt` pin a
-SHA-256 of each SNAP bitmap ([04-testing.md](04-testing.md)). The corpus also
+SHA-256 of each SNAP bitmap ([testing.md](testing.md)). The corpus also
 pins the **text** the formatter, a stack line, the matrix editor and the printer
 produce - the `DSX`, `DLX`, `DVX`-`DVT`, `MEC` and `PRX` out-checks in
 `checkExpectedOutParameter` (`src/testSuite/testSuite.c`). No check reads pixels
@@ -274,11 +274,11 @@ payload (one byte per line for programs). The program loader is the model
 citizen: it **screens the whole file before reserving a single block**
 (`_programFileRefused`, `saveRestorePrograms.c:185`, applied at `:811`), so a
 refusal needs no rollback - the LangSec recognize-before-process shape
-([08-references.md](08-references.md)). The full-state restore path is not:
+([references.md](references.md)). The full-state restore path is not:
 `restoreCalc` reads the RAM image back essentially unscreened
 (`saveRestoreBackup.c:887`), trusting the file to be well-formed - a gap, not
 a design, and the reason the harness fuzzes that path
-([07-ci.md](07-ci.md)).
+([ci.md](ci.md)).
 
 ## 6. How to use this page
 
@@ -286,7 +286,7 @@ When a module needs a fix, a redesign, or a review, search its **literature
 term** first - each of these is a decades-deep domain with settled embedded
 patterns (dispatch techniques for the VM, screened two-pass loading for the
 serializers, single-stack recursion budgets for the re-entrant engines,
-damage-tracking for the compositor). [08-references.md](08-references.md)
+damage-tracking for the compositor). [references.md](references.md)
 carries the vetted starting points: the embedded-world pattern references
 (coding standards, MCU-budget language VMs, LangSec input screening,
 event-driven state machines, GUI draw pipelines, key debouncing, real-time

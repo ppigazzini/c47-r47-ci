@@ -46,7 +46,7 @@ prints `Nothing to be done` and exits 0, building nothing. `dmcp_pkgs_all` and
 `dist_dmcp_pkgs_small` 2 and 3; each passes `PKG` itself. `DMCP_PACKAGE`
 (`Makefile:24`, default 4) selects the package for `dmcp`, `dmcpr47` and
 `dist_dmcp`, which delegates to `dist_dmcp_pkg$(DMCP_PACKAGE)`. Which packages
-link is a memory question, not a build one - see [06-memory.md](06-memory.md).
+link is a memory question, not a build one - see [memory.md](memory.md).
 
 What a package number selects is an `OPTION_*` profile in `src/c47/defines.h`,
 and **it is reachable only from a DMCP build**. `Makefile:24` supplies the
@@ -59,7 +59,7 @@ shipping DM42 feature set on the host. Two consequences bite here rather than in
 and a package number outside 1 to 4 - including none at all, the meson option's
 default being empty - reaches no package block, though the block common to
 packages 1-4 still applies, and builds a configuration nobody ships.
-[00-architecture.md](00-architecture.md) s7 owns the measurement and what it
+[architecture.md](architecture.md) s7 owns the measurement and what it
 costs.
 
 Notes that cost time if you do not know them:
@@ -84,7 +84,7 @@ Notes that cost time if you do not know them:
 
 ## The generators, and the trap under them
 
-See [01-codebase.md](01-codebase.md) Section 4 for the full generator DAG. The one
+See [codebase.md](codebase.md) Section 4 for the full generator DAG. The one
 thing to internalise: `src/generated/` in the clone is **gitignored**, populated
 by `make`'s `install -C` step rather than by ninja, and sits on the include path
 **ahead of** the build directory. A stale copy silently shadows a freshly
@@ -105,7 +105,7 @@ From upstream `Makefile` / `BUILD.md`:
 
 | Target | What it does |
 |---|---|
-| `make sim` | builds `c47` (GTK, `-DCALCMODEL=USER_C47`), copies to repo root, then `install -C`s 5 generated files into `src/generated/` (see 05-debugging Section 12) |
+| `make sim` | builds `c47` (GTK, `-DCALCMODEL=USER_C47`), copies to repo root, then `install -C`s 5 generated files into `src/generated/` (see debugging Section 12) |
 | `make simc47` | pure alias for `sim` |
 | `make simr47` | builds `r47` (`-DCALCMODEL=USER_R47`) |
 | `make both` | `sim simr47` |
@@ -114,7 +114,7 @@ From upstream `Makefile` / `BUILD.md`:
 | `make repeattest` | re-run without the clean (timing/stability); stamp-driven |
 | `make test_asan` | the suite with `-Db_sanitize=address` |
 | `make both_asan` | `c47`+`r47` with ASan, **with a guard that fails if the binary did not actually link the ASan runtime** - `otool -L` then `ldd`, so it holds on macOS and Linux alike (`Makefile:83`, `Makefile:91`) |
-| `make testPgms` | builds `res/testPgms/testPgms.bin` and writes it over the tracked copy (see [04-testing.md](04-testing.md) Section 5); `test`, `repeattest` and `test_asan` do the same, and upstream `AGENTS.md` section 10 says when to commit it and when to restore it |
+| `make testPgms` | builds `res/testPgms/testPgms.bin` and writes it over the tracked copy (see [testing.md](testing.md) Section 5); `test`, `repeattest` and `test_asan` do the same, and upstream `AGENTS.md` section 10 says when to commit it and when to restore it |
 | `make docs` | the code documentation only; with `sphinx-build`, `doxygen` or `breathe-apidoc` missing, configure prints a message and defines no `docs` target. The owner's manual and the application notes build through `make -C docs/manual pdf` and the `docs/appnotes` Makefile (each has a `BUILD.md`), and `make -C docs release` copies the documents a `docs-` tag releases |
 | `make XVFB=xvfb-run dist_linux` | packaging; `XVFB` is an override variable, empty by default |
 
@@ -148,4 +148,4 @@ analysis lanes) with `-Dc_args` for extra flags. The analysis lanes add
 comdat sections then errors on references to them, and `--no-undefined` is
 incompatible with the Clang sanitizer runtime).
 
-For the CI lanes that run these targets, see [07-ci.md](07-ci.md).
+For the CI lanes that run these targets, see [ci.md](ci.md).

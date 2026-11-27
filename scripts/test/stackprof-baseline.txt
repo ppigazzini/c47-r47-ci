@@ -9,7 +9,7 @@
 # other allocation, on this repo's reading that a program runs on a scheduler task
 # stack out of that arena (upstream's tools/pgemu reads the 8,104 B below the MSP
 # instead); 148 KiB on the DM42n; the host thread's limit on the simulator. That
-# comparison is the whole point of the lane; see docs/06-memory.md.
+# comparison is the whole point of the lane; see docs/memory.md.
 #
 # A row keyed `DM42` serves every DM42-pkgN target: the DMCP packages are feature
 # subsets of one memory model and share their engine chain.

@@ -21,11 +21,11 @@
 #      left of the firmware malloc arena once C47's pool is taken - 24,568 B,
 #      shared with GMP and every other allocation - on this repo's reading that a
 #      program runs on a scheduler task stack out of that arena; upstream's
-#      tools/pgemu reads the 8,104 B below the MSP instead (docs/06-memory.md
+#      tools/pgemu reads the 8,104 B below the MSP instead (docs/memory.md
 #      Section 3). 148 KiB on the DM42n; the host thread's 8 MiB on the simulator,
 #      which is why the simulator can never show you this bug.
 #
-# docs/06-memory.md owns the map, the derivation and the platform matrix.
+# docs/memory.md owns the map, the derivation and the platform matrix.
 #
 # Calibration is why there are two builds per instruction set and not one. It
 # needs gcc -fstack-usage, which no shipped build passes, so it comes from a twin:
@@ -53,7 +53,7 @@ HOST_OBJDUMP="${HOST_OBJDUMP:-objdump}"
 
 # What a nested evaluation's stack has to fit inside, per hardware target, read out
 # of the shipped firmware images by tooling/dmcp-stackband.py and derived in
-# docs/06-memory.md s3.
+# docs/memory.md s3.
 #
 # DM42: NOT the MSP band. DMCP's SVCall/PendSV are a context switch that writes
 # PSP, so a program runs in thread mode on a task stack allocated from the

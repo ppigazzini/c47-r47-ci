@@ -13,7 +13,7 @@ upstream c43 files over any note in this repository when the two disagree.
 - `.gitlab-ci.yml` - upstream's own CI: stages, artifacts, runner tags, release rules
 - `docs/appnotes/` - first-party application notes, including the `.d47` file-format spec
 - `docs/authoring.md` - the rule set for the manual and the application notes; upstream `AGENTS.md` section 1 binds agents to it too
-- `tools/pgemu/` - runs a built `.pgm`/`.pg5` under an emulated Cortex-M; its `MEASUREMENTS.md` states upstream's DM42 and DM42n stack figures, which read the DM42 differently from this repo ([06-memory.md](06-memory.md) Section 3)
+- `tools/pgemu/` - runs a built `.pgm`/`.pg5` under an emulated Cortex-M; its `MEASUREMENTS.md` states upstream's DM42 and DM42n stack figures, which read the DM42 differently from this repo ([memory.md](memory.md) Section 3)
 - `res/SCRIPTS/cli_automation_examples.txt` - the DSL's own reference, maintained by upstream: worked `--exec` examples for screenshots, stat graphs, programmed solve/draw, state save/load, the keyboard path and the power cycle. Upstream `AGENTS.md` section 9 forbids any `t47` or `c47` run until it is read in full, freshly each session; it is the source for which names are scriptable and which need `press`. One caveat measured on Linux: it says `c47` chdirs to its own folder, but that chdir is `__APPLE__`-only (`c47-gtk.c:76`), so on Linux `c47` still needs the repo root as cwd
 - Community wiki build instructions: <https://gitlab.com/h2x/c47-wiki/-/wikis/Build-instructions>
 - Project wiki: <https://gitlab.com/rpncalculators/c43/-/wikis/home>
@@ -56,7 +56,7 @@ The frame is the four-way split (Barr, Harman, McMinn, Shahbaz and Yoo):
   their face: a crash, a sanitizer report, a leaked block;
 - **no oracle** is where a human decides, one case at a time.
 
-[04-testing.md](04-testing.md) Section 8 maps every check this harness runs onto
+[testing.md](testing.md) Section 8 maps every check this harness runs onto
 those four, and names the three that are worth nothing or worse. What each
 source is *for* here:
 
@@ -65,7 +65,7 @@ source is *for* here:
   source of the split above. It is what stops "we have a test" being read as a
   statement about strength.
 - **McKeeman, "Differential Testing for Software" (1998)** - the name for what
-  [04-testing.md](04-testing.md) Section 6.7 does: drive two implementations with one input and diff. Older
+  [testing.md](testing.md) Section 6.7 does: drive two implementations with one input and diff. Older
   than this harness, with its failure modes already written down.
 - **Knight and Leveson, "An Experimental Evaluation of the Assumption of
   Independence in Multiversion Programming" (IEEE TSE 12(1), 1986)** - 27
@@ -83,7 +83,7 @@ source is *for* here:
   to survive.
 - **Jia and Harman, "An Analysis and Survey of the Development of Mutation
   Testing" (IEEE TSE 37(5), 2011)** - the field's name for the negative-control
-  rule in [AGENTS.md](../AGENTS.md), and the two assumptions that make a single
+  rule in [AGENTS.md](https://github.com/ppigazzini/c47-r47-ci/blob/main/AGENTS.md), and the two assumptions that make a single
   hand-written mutant worth running: the *competent programmer hypothesis* (a
   real defect sits close to correct code) and the *coupling effect* (a check
   that catches a small mutation catches the larger defect it stands in for).
@@ -97,15 +97,15 @@ source is *for* here:
   and he warns that such seams belong in a tree sparingly and visibly. The
   testSuite host build has several, `TESTSUITE_BUILD` and the 159-digit solver
   options among them, which is the reason a green corpus is not evidence about
-  the DM42 package that ships ([04-testing.md](04-testing.md) Section 8).
+  the DM42 package that ships ([testing.md](testing.md) Section 8).
 - **Meszaros, *xUnit Test Patterns* (2007)** - likewise two. **Fake Object**: a
   double with a working implementation and a shortcut, whose stated liability is
   that *the test then measures the fake*. The simulator is one, and
-  [06-memory.md](06-memory.md) is the long form of that liability. **Lost
+  [memory.md](memory.md) is the long form of that liability. **Lost
   Test**, from the smell catalogue: a test that exists and is in no suite the
   build runs. He files it under causes of production bugs, because it counts in
   a coverage discussion and never executes - which is exactly what a corpus file
-  missing from `testSuiteList.txt` does ([04-testing.md](04-testing.md)
+  missing from `testSuiteList.txt` does ([testing.md](testing.md)
   Section 1).
 - **Winters, Manshreck and Wright, *Software Engineering at Google* (2020),
   ch. 23** - a check's value is realised by the system that runs it
@@ -132,7 +132,7 @@ The current consensus for memory-correctness testing of a C codebase is a
 reasons about unexecuted paths but reports false positives; sanitizers and
 Valgrind observe real executions with concrete stacks but only on paths actually
 run; fuzzing generates the inputs that drive those paths. Leaks specifically need
-both a detector and input that reaches the leaking path. The memory model in [05-debugging.md](05-debugging.md) is the c43-
+both a detector and input that reaches the leaking path. The memory model in [debugging.md](debugging.md) is the c43-
 specific reason this pipeline needs a fourth layer (application-level accounting
 and a canary).
 
@@ -165,7 +165,7 @@ C47 lets a program re-enter its own numeric engines (a solved program can
 contain SOLVE; an integrand can contain INT), so unbounded recursion on the C
 stack is a reachable user input, not a coding accident. Which stack a DM42
 program runs on is read two ways, by this repo and by upstream's `tools/pgemu`
-([06-memory.md](06-memory.md) Section 3). Upstream bounds PLOT, INT and SOLVE
+([memory.md](memory.md) Section 3). Upstream bounds PLOT, INT and SOLVE
 with one counter, `MAX_ENGINE_NESTING_DEPTH` in `defines.h` (1 on the DM42, 3 on
 the DM42n, 4 on the simulator), refuses INT and SOLVE inside a plot on the DM42
 (`PLOT_NESTING_ALLOWED`), and leaves the programmable sum and product outside
@@ -280,7 +280,7 @@ Fuzzing:
   https://arxiv.org/pdf/2606.14164
 
 Embedded-world patterns for the high-level modules (the module-to-domain map is
-[02-modules.md](02-modules.md); every link verified 2026-07-22):
+[modules.md](modules.md); every link verified 2026-07-22):
 
 - Cross-cutting embedded C discipline - the standards the field measures
   against:
@@ -322,7 +322,7 @@ Embedded-world patterns for the high-level modules (the module-to-domain map is
   - http://www.gii.upv.es/tlsf/
 
 Interpreters, virtual machines and embedded scripting (the language surfaces
-mapped in [02-modules.md](02-modules.md)):
+mapped in [modules.md](modules.md)):
 
 - Crafting Interpreters (Nystrom) - bytecode VMs, dispatch, Pratt expression
   parsing; the single best on-ramp - https://craftinginterpreters.com/

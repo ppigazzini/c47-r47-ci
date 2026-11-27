@@ -19,3 +19,6 @@ __pycache__/
 *.pyc
 .venv/
 .ruff_cache/
+
+# the documentation site zensical builds
+/site/

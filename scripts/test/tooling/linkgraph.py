@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The c47 link graph: SCCs, CCD/ACD/NCCD, and the dispatch-split effect.
 
-Implements the method docs/00-architecture.md Annex A states, so Section 8's
+Implements the method docs/architecture.md Annex A states, so Section 8's
 figures can be re-derived rather than trusted. Needs a built simulator:
 
     cd <c43-clone> && make simc47

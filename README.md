@@ -13,15 +13,20 @@ inside GitHub Actions.
 
 ## Start Here
 
+- **Documentation site: <https://ppigazzini.github.io/c47-r47-ci/>** - the
+	pages in [docs/](docs/README.md), rendered: the c43 architecture and
+	codebase, the build surface, testing, debugging, memory, and the CI lanes.
+	For tools and language models, [`llms.txt`](https://ppigazzini.github.io/c47-r47-ci/llms.txt)
+	lists every page and [`llms-full.txt`](https://ppigazzini.github.io/c47-r47-ci/llms-full.txt)
+	carries their full text.
 - [AGENTS.md](AGENTS.md) - ground rules for agents and new contributors. Read
 	this first.
-- [docs/](docs/README.md) - the developer documentation: the c43 architecture
-	and codebase, the build surface, testing, debugging, and the CI lanes.
 
 ## What Lives Here
 
-- `AGENTS.md`, `docs/`
-	- the ground rules and the developer documentation
+- `AGENTS.md`, `docs/`, `mkdocs.yml`
+	- the ground rules, the developer documentation, and the configuration
+		Zensical builds the documentation site from
 - `scripts/test/`
 	- the lane scripts; each is the single source of truth for one lane and runs
 		unchanged on a maintainer's machine
@@ -32,10 +37,10 @@ inside GitHub Actions.
 ## Implemented Workflows
 
 The `test-*.yml` workflows are thin callers of the lane scripts in
-`scripts/test/`; [docs/07-ci.md](docs/07-ci.md) maps every workflow to its
+`scripts/test/`; [docs/ci.md](docs/ci.md) maps every workflow to its
 script. The four `c43-*.yml` workflows build and test upstream directly, and
 the two CI ones package it through the reusable `desktop-*-package.yml`
-workflows:
+workflows; `docs.yml` builds and publishes the documentation site:
 
 - `.github/workflows/c43-clang.yml`
 	- resolves the authoritative upstream c43 commit
@@ -70,6 +75,11 @@ workflows:
 	- runs a GCC ASan plus UBSan simulator lane against upstream c43
 	- runs a Linux Valgrind lane against GCC-built simulators
 	- uploads analysis logs
+
+- `.github/workflows/docs.yml`
+	- builds `docs/` with Zensical under `--strict` on every push and pull
+		request, so a link to a missing page or anchor fails the run
+	- publishes `main` to GitHub Pages, with `llms.txt` and `llms-full.txt`
 
 ## Current Limits
 

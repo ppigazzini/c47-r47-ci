@@ -9,14 +9,15 @@ detail lives.
 claim about the thing it describes - and the ones marked hot in that page's own
 table describe **upstream**, a tree that moves without a commit here. Change something a page claims, fix the
 page in the SAME commit; sync upstream, re-read the pages that track it.
-[docs/10-writing.md](docs/10-writing.md) carries the rules for everything this
+[docs/writing.md](docs/writing.md) carries the rules for everything this
 repo writes for a reader - pages, code comments, corpus comments, commit
 messages and merge request text alike - and maps every page to what it owns and
 which run hot. Three of those land in upstream c43 and meet its review conditions
 there; a t47 script in any of them names its commands, never `item <n>`. `bash scripts/test/run-docs-lint.sh`
 catches a dead link, a dead cross-page section reference, a dead path, a stale
 pinned count, a non-ASCII byte, a `__DEV/` citation, a broken `@AGENTS.md`
-import, or an upstream-tracking page with no audit basis. It cannot tell you a sentence has become false, and an
+import, an upstream-tracking page with no audit basis, or a page `mkdocs.yml`
+leaves out of the site's nav or its `llms.txt`. It cannot tell you a sentence has become false, and an
 audit basis is itself a sentence. That part is yours.
 
 ## What this repository is
@@ -32,7 +33,9 @@ debugs a product whose source lives somewhere else.
   upstream `master` at runtime, clone it, and build it.
 - What is here: `.github/workflows/` (the CI lanes), `scripts/test/` (the lane
   scripts, which are the single source of truth for what each lane does), and
-  `docs/`.
+  `docs/`, which `.github/workflows/docs.yml` builds with Zensical and publishes
+  to <https://ppigazzini.github.io/c47-r47-ci/>, with `/llms.txt` and
+  `/llms-full.txt` beside it.
 
 ## What this repository is not
 
@@ -53,7 +56,7 @@ debugs a product whose source lives somewhere else.
    never assume a reader can see it. Tracked documentation lives in `docs/`.
 3. **ASCII by default** in tracked docs.
 4. **Conventional commits**, carrying the evidence rather than "should work".
-   [docs/10-writing.md](docs/10-writing.md) owns the format; do not restate it
+   [docs/writing.md](docs/writing.md) owns the format; do not restate it
    here.
 5. **Never add a `Co-Authored-By` trailer** to a commit in this repo.
 6. **Do not run destructive git commands** unless asked. In particular
@@ -93,17 +96,17 @@ is here because the other behaviour costs something measurable in this tree.
 
 | you want to | read |
 |---|---|
-| understand what C47 is and how it is put together | [docs/00-architecture.md](docs/00-architecture.md) - Sections 1-9 are fact; 10-11 are assessment and 12 an unadopted proposal |
-| find your way around the c43 source tree | [docs/01-codebase.md](docs/01-codebase.md) |
-| identify the high-level module you are touching, and the literature to search for it | [docs/02-modules.md](docs/02-modules.md) |
-| build the simulator or the firmware | [docs/03-build.md](docs/03-build.md) |
-| write or run a test | [docs/04-testing.md](docs/04-testing.md) |
-| hunt a memory bug, a leak or a crash | [docs/05-debugging.md](docs/05-debugging.md) |
-| work out whether something fits in the firmware's memory | [docs/06-memory.md](docs/06-memory.md) |
-| understand or add a CI lane | [docs/07-ci.md](docs/07-ci.md) |
-| find an authoritative external reference | [docs/08-references.md](docs/08-references.md) |
-| look up a term, or check which tier of vocabulary it belongs to | [docs/09-glossary.md](docs/09-glossary.md) |
-| write a doc, a code comment, a corpus comment, a commit message or an MR body | [docs/10-writing.md](docs/10-writing.md) |
+| understand what C47 is and how it is put together | [docs/architecture.md](docs/architecture.md) - Sections 1-9 are fact; 10-11 are assessment and 12 an unadopted proposal |
+| find your way around the c43 source tree | [docs/codebase.md](docs/codebase.md) |
+| identify the high-level module you are touching, and the literature to search for it | [docs/modules.md](docs/modules.md) |
+| build the simulator or the firmware | [docs/build.md](docs/build.md) |
+| write or run a test | [docs/testing.md](docs/testing.md) |
+| hunt a memory bug, a leak or a crash | [docs/debugging.md](docs/debugging.md) |
+| work out whether something fits in the firmware's memory | [docs/memory.md](docs/memory.md) |
+| understand or add a CI lane | [docs/ci.md](docs/ci.md) |
+| find an authoritative external reference | [docs/references.md](docs/references.md) |
+| look up a term, or check which tier of vocabulary it belongs to | [docs/glossary.md](docs/glossary.md) |
+| write a doc, a code comment, a corpus comment, a commit message or an MR body | [docs/writing.md](docs/writing.md) |
 
 ## Two AGENTS.md files
 
@@ -205,9 +208,9 @@ rules below are not style; each one exists because it failed.
 7. **Hostile-audit every candidate fix before you commit it** - attack the root
    cause, the repro (must fire without the fix), the blast radius, and the same
    class elsewhere. A patch you wrote is a suspect, not a solution. Full rule in
-   [docs/04-testing.md](docs/04-testing.md) section 7.2.
+   [docs/testing.md](docs/testing.md) section 7.2.
 
-[docs/05-debugging.md](docs/05-debugging.md) carries the full false-pass
+[docs/debugging.md](docs/debugging.md) carries the full false-pass
 catalogue. Read it before trusting any lane result.
 
 ## Facts that surprise people
@@ -223,10 +226,10 @@ catalogue. Read it before trusting any lane result.
   `OPTION_EIGEN` at all. Passing the package number to a host build does not fix
   that: the `OPTION_*` profile lives inside `#if defined(DMCP_BUILD)`, so
   `-DDMCP_PACKAGE=n` on a `PC_BUILD` changes one macro and no option
-  ([docs/00-architecture.md](docs/00-architecture.md) s7.2). That is one row of
+  ([docs/architecture.md](docs/architecture.md) s7.2). That is one row of
   a larger table: every check in this repo compares the calculator against
   *something*, three of them compare it against nothing while looking green, and
-  [docs/04-testing.md](docs/04-testing.md) Section 8 says which is which.
+  [docs/testing.md](docs/testing.md) Section 8 says which is which.
 - **`src/generated/` in the c43 clone is gitignored** and populated by `make`'s
   `install -C` step, yet it sits on the include path *ahead of* the build dir.
   A stale copy silently shadows a freshly generated header.
@@ -258,14 +261,14 @@ catalogue. Read it before trusting any lane result.
   is the slowest by far, and its run time moves with upstream by an order of
   magnitude; read it from `gh run list --workflow="Valgrind Memcheck"` before
   calling a run hung.
-  See [docs/07-ci.md](docs/07-ci.md).
+  See [docs/ci.md](docs/ci.md).
 - **The simulator does not have the DM42's memory model, so it cannot reproduce
   a DM42 memory failure.** It is compiled with the *new* hardware's pool - 256 KiB
   against the DM42's 64 KiB, and 200 free regions against 50 - and its C stack is
   the host thread's 8 MiB. Recursion depth, pool exhaustion and any
   multi-kilobyte local are hardware questions a host build answers wrongly, not
   slowly. `bash scripts/test/run-stackprof.sh` profiles every platform with one
-  instrument; see [docs/06-memory.md](docs/06-memory.md).
+  instrument; see [docs/memory.md](docs/memory.md).
 - **Which stack a DM42 program runs on is read two ways, and the readings
   disagree.** DMCP documents neither; both come out of the firmware image. This
   repo's `tooling/dmcp-stackband.py` finds SVCall and PendSV writing PSP, so

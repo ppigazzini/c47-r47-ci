@@ -18,11 +18,11 @@ How to drive the calculator and how to write a test that actually tests.
 
 Four subjects next to this one belong to other pages and are not restated here:
 the detectors - leak scanning, the pool canary, fuzzing, Valgrind - and the
-false-pass catalogue are in [05-debugging.md](05-debugging.md); the lane scripts
-that run all of this in CI are in [07-ci.md](07-ci.md); where a thing lives in
-the source tree is [01-codebase.md](01-codebase.md); and the build targets these
-tests run against are [03-build.md](03-build.md). A term you do not recognise is
-in [09-glossary.md](09-glossary.md).
+false-pass catalogue are in [debugging.md](debugging.md); the lane scripts
+that run all of this in CI are in [ci.md](ci.md); where a thing lives in
+the source tree is [codebase.md](codebase.md); and the build targets these
+tests run against are [build.md](build.md). A term you do not recognise is
+in [glossary.md](glossary.md).
 
 ## The one-line version
 
@@ -86,7 +86,7 @@ grep -c 'PGM=' src/testSuite/tests/*.txt | grep -v ':0$'
 1bpp frame buffer (`src/testSuite/hal/lcd.c`) with the same row stride as the
 GTK blitter, which is how `SNAP` works with no window. `./c47 --headless` and
 `t47` draw no window either - they still link and initialise GTK
-([00-architecture.md](00-architecture.md) s5.4). What needs `xvfb-run` is
+([architecture.md](architecture.md) s5.4). What needs `xvfb-run` is
 `gtk_init`, which every front end calls unconditionally, and not `press`: the
 DSL presses keys headlessly too (Section 3).
 
@@ -125,7 +125,7 @@ least realistic one that can reach the bug.
 ```bash
 cd ~/_git/c43
 meson setup build.sim --buildtype=custom -DRASPBERRY=`tools/onARaspberry` -DDECNUMBER_FASTMUL=true
-ninja -C build.sim src/c47/vcs.h                       # ALWAYS first (05-debugging Section 12)
+ninja -C build.sim src/c47/vcs.h                       # ALWAYS first (debugging Section 12)
 ninja -C build.sim src/testSuite/testSuite
 ./build.sim/src/testSuite/testSuite src/testSuite/tests/testSuiteList.txt
 ```
@@ -192,7 +192,7 @@ beside `tempConv.txt`.
   outside that scheme** - `setParameter` calls `abortTest()` inline - which is
   what the misattribution above is about.
 - `Func:` resolves against the `funcTestNoParam[]` whitelist
-  (`testSuite.c:141-797`), **not** the item catalog - see the coverage section of [05-debugging.md](05-debugging.md).
+  (`testSuite.c:141-797`), **not** the item catalog - see the coverage section of [debugging.md](debugging.md).
 - `Item:` (`itemToCall`, `testSuite.c:7993`) drives the **real dispatch chain**
   (`reallyRunFunction`), unlike `Func:` which calls the handler directly. It
   accepts an `ITM_` name resolved by parsing `src/c47/items.h` at runtime, so it
@@ -289,7 +289,7 @@ make simc47 t47          # EXACTLY this. A bare `make t47` builds the R47-based 
 
 Jim Tcl is linked into `c47` and `r47` too, so the DSL is available in every
 front end whenever `dep/jimtcl` was present at configure time
-([03-build.md](03-build.md)).
+([build.md](build.md)).
 `initDSL` registers, in order: all standard Jim Tcl (`puts`, `set`, `expr`,
 `proc`, `for`, `exec`, `string`, ...); then every catalog function it can, as a
 lowercased command; then the DSL commands **last, so they override same-named
@@ -305,7 +305,7 @@ Those reasons are the durable fact; the count moves with the catalog.
 
 | Command | Signature | Notes |
 |---|---|---|
-| `item` | `item <number> [arg] [#comment]` | By item code, bypasses name lookup. `1..LAST_ITEM-1`. **Fallback only** - upstream requires the command name in any script a reader sees ([10-writing.md](10-writing.md)); use `catfn` for a name that is not a legal Tcl identifier. |
+| `item` | `item <number> [arg] [#comment]` | By item code, bypasses name lookup. `1..LAST_ITEM-1`. **Fallback only** - upstream requires the command name in any script a reader sees ([writing.md](writing.md)); use `catfn` for a name that is not a legal Tcl identifier. |
 | `catfn` | `catfn <name> [arg]` | By name. Needed for names that are not legal Tcl identifiers: `catfn STO+ 00`. |
 | `xeq` | `xeq <label> [arg]` | Runs a global label; falls back to a catalog function if no label matches. Clears `dynamicMenuItem` to -1 before running the label - on that path only, after the lookup (`dsl.c:865`). |
 | `nim` | `nim <string>` | Types a number key-by-key then `closeNim()`. First `nim` -> Y, second -> X. `-` is deferred and emitted as CHS (RPN semantics). |
@@ -561,7 +561,7 @@ That matters because **a `CAT_NONE` item has no DSL command name at all.**
 conversion appears in the `t47-op-commands.txt` that `--dslcommands` writes. The
 softkey above and a program step are what is left. There is no name to fall back
 on, which is the narrow case `item <n>` exists for
-([10-writing.md](10-writing.md)). Measured at `dbc5cb45b`; upstream states it in
+([writing.md](writing.md)). Measured at `dbc5cb45b`; upstream states it in
 `res/SCRIPTS/cli_automation_examples.txt`.
 
 **Take the same care in the other direction: find the caller before claiming a
@@ -822,7 +822,7 @@ directly - 27 versions written independently from one specification still failed
 together far more often than independence predicts, and a reader and the code
 they just read are not independent to begin with. Take the number from something
 that shares no code with c47, or say in the case comment where it came from.
-[08-references.md](08-references.md) carries the source.
+[references.md](references.md) carries the source.
 
 ### 6.8 The pool + GMP gate is an invariant every test preserves
 
@@ -830,7 +830,7 @@ The suite's end-of-run assertion "the memory owned by GMP should be 0 bytes" is
 not decoration - it is the leak gate, and `processTests` returns failure on it. A
 new test that raises coverage but leaves GMP non-zero has introduced or exposed a
 leak and is not done. Malloc-level ASan/LSan cannot see the `ram[]` pool
-(the memory model in [05-debugging.md](05-debugging.md)), so this application-level accounting is the only gate that catches
+(the memory model in [debugging.md](debugging.md)), so this application-level accounting is the only gate that catches
 pool leaks. Treat it as mandatory, not advisory.
 
 ### 6.9 Name test artifacts so they never touch real files
@@ -993,11 +993,11 @@ known-issue marker from a regression.
 inject the fault it is meant to catch and confirm it reports: an `item=999`
 leak, a growth case, a sector drop below the floor, an `Invalid read` at a known
 line, a deliberately broken patch. A matcher that never fires because its own
-trigger is wrong passes everything silently (05-debugging Section 12). The field
+trigger is wrong passes everything silently (debugging Section 12). The field
 name for this is **mutation testing**, and it carries the two assumptions that
 make one hand-written mutant worth the rebuild: a real defect sits close to
 correct code, and a check that catches a small mutation catches the larger
-defect it stands in for ([08-references.md](08-references.md)).
+defect it stands in for ([references.md](references.md)).
 
 Three rules make the exercise honest:
 
@@ -1092,7 +1092,7 @@ of correctness where none exists, and a passing check is not visible in a
 coverage discussion the way a missing one is.
 
 The four kinds - specified, derived, implicit, and no oracle at all - and the
-sources are in [08-references.md](08-references.md). Read the third column
+sources are in [references.md](references.md). Read the third column
 first; it is the only question that decides how much a green run means.
 
 | check | its name | what it compares against | strength |
@@ -1159,7 +1159,7 @@ targets reach neither block (`:98-103`) and compile the 159-digit solvers, as th
 host does. This is a seam rather than
 a bug; the discipline is to keep it visible. When the claim is about the
 firmware, name the build that produced it and re-run with the defines that build
-uses ([06-memory.md](06-memory.md)).
+uses ([memory.md](memory.md)).
 
 ### What this changes about reading a green run
 

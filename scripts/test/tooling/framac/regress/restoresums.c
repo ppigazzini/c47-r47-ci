@@ -6,7 +6,7 @@
  * The count is the file's, and nothing bounds the index against the block.
  *
  * ASan cannot see it - the block is inside the one pool malloc. The POOL_GUARD
- * canary of docs/05-debugging.md Section 5 reports it on a state file whose
+ * canary of docs/debugging.md Section 5 reports it on a state file whose
  * STATISTICAL_SUMS count is 200 or 2000: "overrun of a 420-block region",
  * 420 * 4 = 1680 = 28 * sizeof(real75). A file with the honest count of 28
  * sweeps clean, which is the negative control for the canary itself.

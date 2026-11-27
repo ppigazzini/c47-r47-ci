@@ -1,0 +1,109 @@
+site_name: c47-r47-ci
+site_description: The CI and test harness for upstream c43, the C47 calculator, and the developer documentation for both.
+site_url: https://ppigazzini.github.io/c47-r47-ci/
+repo_url: https://github.com/ppigazzini/c47-r47-ci
+repo_name: ppigazzini/c47-r47-ci
+edit_uri: edit/main/docs/
+copyright: Harness code and docs under the Blue Oak Model License 1.0.0; C47 itself is upstream c43's, under the GNU GPL v3
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.tracking
+    - navigation.footer
+    - content.code.copy
+    - toc.follow
+    - search.suggest
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+# The pages sit flat in docs/ under their subject names, so a link between two of
+# them is the bare file name on GitHub and on the site alike. The reading order a
+# contributor follows lives here, and docs/README.md is the home page.
+nav:
+  - Home: README.md
+  - The product:
+      - Architecture: architecture.md
+      - Codebase: codebase.md
+      - Modules: modules.md
+  - Build and test:
+      - Build: build.md
+      - Testing: testing.md
+      - Debugging: debugging.md
+      - Memory: memory.md
+  - The harness:
+      - CI lanes: ci.md
+  - Reference:
+      - References: references.md
+      - Glossary: glossary.md
+      - Writing: writing.md
+
+# A link to a page or an anchor that does not exist fails `zensical build --strict`.
+# A file outside docs/ is not served, so a page links to one by its GitHub address,
+# which scripts/test/run-docs-lint.sh resolves against the repo.
+validation:
+  links:
+    not_found: warn
+    anchors: warn
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - toc:
+      permalink: true
+
+plugins:
+  - search
+  # The machine-readable view of the site: /llms.txt, the manifest below in nav
+  # order, and /llms-full.txt, every page's text in one file. A page missing from
+  # these sections is missing from both; scripts/test/run-docs-lint.sh fails on that.
+  - llmstxt:
+      markdown_description: >-
+        The CI and test harness for upstream c43 (https://gitlab.com/rpncalculators/c43),
+        the C47 and R47 RPN scientific calculator firmware for the SwissMicros DM42
+        family. This repository holds no product code: its GitHub Actions lanes
+        resolve upstream master at runtime, clone it and build it, and every lane is
+        a bash script under scripts/test/ that runs unchanged on a maintainer's
+        machine. These pages document how C47 is built, tested, debugged and sized
+        for the hardware, and how the harness drives it. Upstream c43 and its own
+        AGENTS.md are the source of truth for product facts; the pages that track
+        upstream state the commit they were last read against.
+      full_output: llms-full.txt
+      sections:
+        Start here:
+          - README.md: What this repository is, the page map, a quick start, and the licensing split between the harness and the C47 artifacts it builds.
+        The product:
+          - architecture.md: What C47 is - the god header, the item table, the HAL, the measured dependency graph, and the build's configuration axis; sections 1-9 are fact, the rest assessment and an unadopted proposal.
+          - codebase.md: The c43 source tree - every module, the register file and memory model, the calculator's state, and control flow from a key press to a screen.
+          - modules.md: The high-level module inventory - the language surfaces and the numeric, interaction, presentation and persistence machines, each named by its literature term.
+        Build and test:
+          - build.md: Upstream's make targets, the Meson graph, the generators, cross-compilation for the DM42 packages, packaging, and upstream's CI surface.
+          - testing.md: The behavioural corpus, the three drivers (testSuite, t47, the GTK front end), and how to write a test that tests; what a green run does and does not prove.
+          - debugging.md: The detectors - pool and GMP leak scanning, the pool canary, coverage, fuzzing, Valgrind - and the false-pass catalogue.
+          - memory.md: The memory map per platform - the limits matrix, which stack a DM42 program runs on, what a nested engine level costs, the flash each DM42 package leaves, and why the simulator cannot reproduce a DM42 memory failure.
+        The harness:
+          - ci.md: The lane contract, the workflow-to-script map, when each lane runs, gate states, baselines, and how to run a lane locally.
+        Reference:
+          - references.md: Upstream c43, GitHub Actions, Meson, make, Clang and shell references, and the verification literature on oracles.
+          - glossary.md: Three tiers of vocabulary - the calculator's own terms, the harness terms this repo coined, and the testing field's terms.
+          - writing.md: The rules for every page, code comment, corpus comment, commit message and merge request text this repo writes, and what the docs gates check.

@@ -16,7 +16,7 @@ in upstream's own `AGENTS.md` - section 8 for what a comment states, its layout
 and the refused words, sections 6 and 10 for what an MR must show, section 11
 for what is rejected unread, section 12 for how an MR's commits move during
 review. Read that file, not a summary of it - `scripts/test/run-upstream-contract.sh` checks a draft against
-its section 8.3, and [../AGENTS.md](../AGENTS.md) states which file governs
+its section 8.3, and [../AGENTS.md](https://github.com/ppigazzini/c47-r47-ci/blob/main/AGENTS.md) states which file governs
 what. A commit message on a c43 branch is bound by it too.
 
 What follows is this repo's own pages, plus the part of each artefact upstream
@@ -45,14 +45,14 @@ upstream commit that fixed them (`3bd0f13ea`, confirmed by pinning
 commit that exposed them. Regenerating without that is laundering.
 
 **Never copy a fact a file already states. Cite the file, or gate the copy.**
-`docs/07-ci.md` copied the leakscan baseline's entry count into a table. A
+`docs/ci.md` copied the leakscan baseline's entry count into a table. A
 rebaseline changed the file and not the copy, in the same session. A copy of
 machine-readable state is a claim with a shelf life measured in commits: quote
 the file, or make a gate own the number. Check 3 of `run-docs-lint.sh` owns that
 one now.
 
 **Never pin a number the repo computes.** Baseline counts, pass counts, coverage
-percentages, warning counts. `05-debugging.md` pinned five coverage percentages
+percentages, warning counts. `debugging.md` pinned five coverage percentages
 to prove a driver fix worked; `run-coverage.sh` computes them and upstream moves
 them. Quote the command and let the reader run it.
 
@@ -125,18 +125,31 @@ to read before finding the one that does.
 
 ## Doc pages
 
-`README.md` is the index - GitHub renders it for the folder, so it is what a
-reader lands on. The rest are `00-` to `10-`, numbered by **reading order**, not
-importance: a contributor works down from the architecture into a subsystem, out
-through the build into testing, debugging and the lanes. The prefix is the only
-ordinal; nothing else numbers them.
+`README.md` is the index - GitHub renders it for the folder, and the site serves
+it as the home page, so it is what a reader lands on either way. The rest sit
+flat beside it, each named for its subject (`testing.md`, never `04-testing.md`),
+so a link between two pages is the bare file name on GitHub and on the site
+alike. **Reading order lives in the `nav` of `../mkdocs.yml`**, not in a file
+name: a contributor works down from the architecture into a subsystem, out
+through the build into testing, debugging, memory and the lanes. A new page gets
+a `nav` entry, an `llmstxt` entry and a row in the index table in the same
+commit: the site publishes `/llms.txt`, a manifest of every page with its
+one-line description, and `/llms-full.txt`, every page's text in one file, and a
+page `mkdocs.yml` does not name is in neither.
+
+**The site is built from these files, not beside them.** `.github/workflows/docs.yml`
+builds `docs/` with Zensical under `--strict` on every push and publishes `main`
+to <https://ppigazzini.github.io/c47-r47-ci/>. The site serves nothing above
+`docs/`, so a page links to a file outside it by its GitHub address,
+`https://github.com/ppigazzini/c47-r47-ci/blob/main/<path>`; a `../` link works on
+GitHub and is a dead link on the site.
 
 Each page owns one subject, names its **audience** in the index table, and opens
 with its contract: the shortest accurate statement of what it covers. A page
 describes **what is true here** - what C47 does, or what this harness does. It is
 not a calculator tutorial and not an RPN primer. Anything a reader could get from
 upstream's wiki or a vendor manual belongs in
-[08-references.md](08-references.md) as a link.
+[references.md](references.md) as a link.
 
 Two repositories are in scope and they are not the same thing. Upstream c43 on
 GitLab is the product; this repo is the harness that builds it. Say which one a
@@ -162,17 +175,17 @@ exactly that way, in the session that changed it.
 
 | page | owns | temperature |
 |---|---|---|
-| [00-architecture.md](00-architecture.md) | what C47 is: the god header, the item table, the HAL, the dependency graph | hot - tracks upstream |
-| [01-codebase.md](01-codebase.md) | the c43 source tree, the register file, the memory model, control flow | hot - tracks upstream |
-| [02-modules.md](02-modules.md) | the high-level module inventory and its literature terms | hot - tracks upstream |
-| [03-build.md](03-build.md) | upstream's `make` targets, the Meson graph, the generators, packaging | hot - tracks upstream |
-| [04-testing.md](04-testing.md) | the corpus, the three drivers, how to write a test | hot - tracks upstream |
-| [05-debugging.md](05-debugging.md) | the detectors and the false-pass catalogue | hot - tracks this repo, and upstream for its citations |
-| [06-memory.md](06-memory.md) | the per-target memory map, which stack is which, what a nested engine level costs | hot - tracks upstream **and the shipped firmware** |
-| [07-ci.md](07-ci.md) | the lane contract, the workflow-to-script map, the baselines | hot - tracks this repo |
-| [08-references.md](08-references.md) | external links, and the verification literature the oracle map argues from | cold |
-| [09-glossary.md](09-glossary.md) | what the words mean: product, harness, and the testing field | mixed - see below |
-| [10-writing.md](10-writing.md) | the rules | hot - tracks upstream |
+| [architecture.md](architecture.md) | what C47 is: the god header, the item table, the HAL, the dependency graph | hot - tracks upstream |
+| [codebase.md](codebase.md) | the c43 source tree, the register file, the memory model, control flow | hot - tracks upstream |
+| [modules.md](modules.md) | the high-level module inventory and its literature terms | hot - tracks upstream |
+| [build.md](build.md) | upstream's `make` targets, the Meson graph, the generators, packaging | hot - tracks upstream |
+| [testing.md](testing.md) | the corpus, the three drivers, how to write a test | hot - tracks upstream |
+| [debugging.md](debugging.md) | the detectors and the false-pass catalogue | hot - tracks this repo, and upstream for its citations |
+| [memory.md](memory.md) | the per-target memory map, which stack is which, what a nested engine level costs | hot - tracks upstream **and the shipped firmware** |
+| [ci.md](ci.md) | the lane contract, the workflow-to-script map, the baselines | hot - tracks this repo |
+| [references.md](references.md) | external links, and the verification literature the oracle map argues from | cold |
+| [glossary.md](glossary.md) | what the words mean: product, harness, and the testing field | mixed - see below |
+| [writing.md](writing.md) | the rules | hot - tracks upstream |
 
 The hot rows split by what they track, and the distinction matters: the rows
 marked "tracks upstream" describe a tree **this repo does not control**, so they rot when upstream moves
@@ -181,7 +194,7 @@ and nothing here changed. That is the failure the leak gate hit - upstream moved
 that track upstream need re-reading on an upstream sync, not only on a local
 change.
 
-`06-memory.md` tracks a **second** tree nobody here controls: the DMCP firmware
+`memory.md` tracks a **second** tree nobody here controls: the DMCP firmware
 image. Its map moves when SwissMicros ships an OS, on no schedule this repo can
 see and with no lane that would go red. Re-derive it with
 `scripts/test/tooling/dmcp-stackband.py` against the new image, which is why
@@ -278,7 +291,7 @@ upstream's, in section 8.2.
 ## Corpus comments
 
 A corpus file is `src/testSuite/tests/*.txt` in upstream c43, and `;` starts a
-comment. [04-testing.md](04-testing.md) owns the case grammar; this owns the
+comment. [testing.md](testing.md) owns the case grammar; this owns the
 prose between the cases.
 
 **Open with the banner box, 62 columns.** It states what the file covers, not how
@@ -331,7 +344,7 @@ shows it, as a `t47` script or as keys on the simulator, and run it before you
 post it: a recipe assembled from plausible-looking steps costs the reviewer the
 time it takes to find out it never could have run. The step that cannot exist is
 the usual failure - a local label where `xeq` needs a global one, a name that is
-not a command ([04-testing.md](04-testing.md) Sections 3 and 4). Prefer the
+not a command ([testing.md](testing.md) Sections 3 and 4). Prefer the
 shortest driver that reaches the path: one `--exec` line beats a program.
 Upstream `AGENTS.md` section 10 sets what the body itself must state: what
 changed, where, what proves it, and which claims are measured and which are
@@ -360,7 +373,7 @@ necessarily read. Fetch and read `git branch -r` and the MR's commit list before
 every push, build on their commits rather than over them, and when their version
 supersedes yours, say so in the MR. A conflict resolved by hand can drop a line
 and fail nothing: a corpus file that loses its `testSuiteList.txt` line still
-ships, and its gate stops running silently ([04-testing.md](04-testing.md)
+ships, and its gate stops running silently ([testing.md](testing.md)
 Section 1), so read the list after every resolution.
 
 **Give a line number only beside the commit it was read at.** These citations rot
@@ -397,13 +410,16 @@ The fallback is narrow, and a name that is merely hard to find does not qualify:
 `bash scripts/test/run-docs-lint.sh` (CI lane: Docs Lint) fails on:
 
 1. a dead internal link, resolved relative to the linking file's own directory,
+   or a `https://github.com/ppigazzini/c47-r47-ci/blob/main/...` link whose path
+   is not in this repo,
 2. a backticked `scripts/...` or `.github/...` path named in prose that does not
    exist - a bare filename like `run-smoke.sh` is **not** checked; write the path
    if you want the gate to hold it,
 3. a baseline entry count quoted as `` `<name>-baseline.txt` (N) `` that
    disagrees with the file,
-   - 3b. a cross-page section reference - a link to an `NN-page.md` followed by
-     `Section N` or `sN` - whose target page has no such heading,
+   - 3b. a cross-page section reference - a link to a page (`testing.md`, or
+     `docs/testing.md` from the repo root) followed by `Section N` or `sN` -
+     whose target page has no such heading,
 4. a non-ASCII byte in a tracked doc,
 5. a tracked doc citing a path under `__DEV/`,
 6. a missing `AGENTS.md` or `CLAUDE.md`, or a `CLAUDE.md` whose `@AGENTS.md`
@@ -411,10 +427,15 @@ The fallback is narrow, and a name that is merely hard to find does not qualify:
    `AGENTS.md`, so that one line carries the whole contract,
 7. a page the table in [Hot and cold](#hot-and-cold) marks "tracks upstream"
    with no **audit basis**, or one whose basis does not parse; the gate reads
-   that column.
+   that column,
+8. a page in `docs/` with no `nav` entry or no `llmstxt` entry in
+   `../mkdocs.yml`, or an entry there naming a page that does not exist.
 
 It needs no upstream clone and no toolchain, so it runs in seconds on every push.
-No lane gates a commit message. `scripts/test/run-upstream-contract.sh --commits
+The Docs Site lane (`.github/workflows/docs.yml`) adds what only a rendered build
+sees: `zensical build --strict` fails on a link to a page or an anchor that does
+not exist, the anchor half that check 1 does not read. No lane gates a commit
+message. `scripts/test/run-upstream-contract.sh --commits
 DIR RANGE` checks a c43 branch's commit messages against upstream section 8.3
 when run by hand.
 

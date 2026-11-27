@@ -8,15 +8,16 @@
 # still needs a reader. Unlike every other lane it needs no upstream clone: it
 # only reads this repo, so it is fast and runs on every push.
 #
-# Every check below is paid for by a defect this repo actually shipped:
+# Checks 1 to 7 are each paid for by a defect this repo actually shipped; check 8
+# holds the site's page list, which nothing else reads:
 #
-#   * The doc set was renumbered 0N- -> NN- and the index moved to README.md.
-#     That rewrote ~90 cross-references in one pass. A typo in any of them is a
-#     dead link the reader hits and the author never does.  -> check 1
+#   * The doc set was renamed twice, 0N- -> NN- and then to bare subject names.
+#     Each pass rewrote every cross-reference at once. A typo in any of them is
+#     a dead link the reader hits and the author never does.  -> check 1
 #   * Docs name their owner constantly ("run-leakscan.sh", "test-valgrind.yml").
 #     A rename leaves the prose reading perfectly and pointing at nothing.
 #     -> check 2
-#   * docs/07-ci.md pinned the leakscan baseline at "(39)". A rebaseline against
+#   * docs/ci.md pinned the leakscan baseline at "(39)". A rebaseline against
 #     a moved upstream made it 30 in the same session, and the doc was not
 #     touched: the commit that changed the number is exactly the commit that
 #     should have changed the doc.  -> check 3
@@ -27,6 +28,9 @@
 #   * Four pages describe upstream, which moves without a commit here. Two named
 #     the commit they were measured at and two named nothing at all, so a reader
 #     could not tell a page checked last week from one never checked.  -> check 7
+#   * The site, /llms.txt and /llms-full.txt list only the pages mkdocs.yml
+#     names. A page added to docs/ without its two entries is built unlisted and
+#     left out of both LLM files, and the strict build passes.  -> check 8
 #
 # NOT checked, deliberately: whether a sentence is true. A baseline rationale
 # reading "the SHOI->real conversion caches a scratch real in the pool" parses,
@@ -55,17 +59,29 @@ log "docs rot gate over ${#DOCS[@]} markdown files (tracked and new)"
 
 # --- 1. every internal link resolves ------------------------------------------
 # Resolve relative to the LINKING FILE's directory, not the cwd: docs/README.md
-# links to "07-ci.md", which only exists as docs/07-ci.md. Checking these from
+# links to "ci.md", which only exists as docs/ci.md. Checking these from
 # the repo root reports every one of them as broken.
+#
+# A page in docs/ links to a file outside it by its GitHub address, because the
+# site under docs/ serves no file above it. That address names a path in this
+# repo, so it resolves against the repo root rather than going unchecked as an
+# external link.
+REPO_BLOB='https://github.com/ppigazzini/c47-r47-ci/(blob|tree)/main/'
 n=0
 for f in "${DOCS[@]}"; do
     dir="$(dirname "$f")"
     while IFS= read -r target; do
-        case "$target" in http*|mailto*|"") continue ;; esac
         path="${target%%#*}"          # strip the #anchor
+        if [[ "$path" =~ ^$REPO_BLOB(.+)$ ]]; then
+            path="${BASH_REMATCH[2]}"
+            base="."
+        else
+            case "$target" in http*|mailto*|"") continue ;; esac
+            base="$dir"
+        fi
         [[ -n "$path" ]] || continue  # a bare #anchor is intra-file
-        [[ -e "$dir/$path" ]] || note "BROKEN LINK   $f -> $target"
-        [[ -e "$dir/$path" ]] || n=$((n + 1))
+        [[ -e "$base/$path" ]] || note "BROKEN LINK   $f -> $target"
+        [[ -e "$base/$path" ]] || n=$((n + 1))
     done < <(grep -oE '\]\([^) ]+\)' "$f" | sed 's/^](//; s/)$//')
 done
 log "check 1: internal links resolve ($n broken)"
@@ -113,13 +129,13 @@ for f in "${DOCS[@]}"; do
         [[ -n "$target" ]] || continue
         tgt="$(dirname "$f")/$target"
         [[ -e "$tgt" ]] || continue          # check 1 owns a missing file
-        # A page's own headings, as "N" or "N.M"
-        # Headings, or the bold numbered sub-sections 00-architecture uses
+        # A page's own headings, as "N" or "N.M", or the bold numbered
+        # sub-sections docs/architecture.md uses
         if ! grep -qE "^#{2,4} ${sect}[. ]|^\\*\\*${sect} " "$tgt"; then
             note "DEAD SECTION  $f -> $target s$sect (no such heading)"
             n=$((n + 1))
         fi
-    done < <(grep -ohE '\(([0-9]{2}-[a-z-]+\.md)\)[^.]{0,4}(s|Section )([0-9]+(\.[0-9]+)?)' "$f" |
+    done < <(grep -ohE '\(((docs/)?[[:lower:]][[:lower:]-]*\.md)\)[^.]{0,4}(s|Section )([0-9]+(\.[0-9]+)?)' "$f" |
              sed -E 's/^\(([^)]+)\).*(s|Section )([0-9]+(\.[0-9]+)?)$/\1|\3/')
 done
 log "check 3b: cross-page section references resolve ($n dead)"
@@ -166,12 +182,13 @@ fi
 log "check 6: the AGENTS.md/CLAUDE.md contract is loadable ($n problems)"
 
 # --- 7. the upstream-tracking pages declare an audit basis --------------------
-writing_page="docs/10-writing.md"
-# The pages marked hot in docs/10-writing.md describe a tree this repo does not control, so they rot when
+writing_page="docs/writing.md"
+# The pages marked hot in docs/writing.md describe a tree this repo does not control, so they rot when
 # upstream moves and nothing here changes: that is how a361b6797 -> 87c70c77a
-# broke three lanes with no commit here. Before this check, 00 and 01 named the
-# commit they were measured at and 02 and 03 named nothing, so a reader could
-# not tell an unchecked page from a checked one.
+# broke three lanes with no commit here. Before this check, the architecture and
+# codebase pages named the commit they were measured at and the modules and build
+# pages named nothing, so a reader could not tell an unchecked page from a
+# checked one.
 #
 # Two legal forms, both one line:
 #   Audit basis: upstream `<40-hex>`, YYYY-MM-DD.
@@ -179,7 +196,7 @@ writing_page="docs/10-writing.md"
 # The second is not a loophole - it is the honest value, and it is visible in
 # the rendered page, which "no line at all" is not.
 #
-# 06-memory tracks a second uncontrolled tree, the shipped DMCP firmware image,
+# docs/memory.md tracks a second uncontrolled tree, the shipped DMCP firmware image,
 # and names the image and its hash inline for the same reason this stamp exists.
 #
 # The SHA must be all 40 characters, matching what common.sh already demands of
@@ -192,7 +209,7 @@ writing_page="docs/10-writing.md"
 # runtime - so there is no file to diff a stamp against, and a stamp is a claim
 # with the same shelf life as the prose under it. It dates the claim; it does
 # not verify it.
-# The list is not kept here. docs/10-writing.md's page table already says which
+# The list is not kept here. docs/writing.md's page table already says which
 # pages track upstream, in its temperature column, so this reads that column
 # rather than carrying a second copy to fall out of step with it: mark a page
 # hot there and the gate starts holding it, cool it and the gate lets go.
@@ -200,7 +217,7 @@ n=0
 tracking=()
 while IFS= read -r page; do
     tracking+=("$page")
-done < <(sed -n 's/^| \[\([0-9][0-9]-[a-z]*\)\.md\].*tracks upstream.*/\1/p' "$writing_page")
+done < <(sed -n 's/^| \[\([a-z][a-z-]*\)\.md\].*tracks upstream.*/\1/p' "$writing_page")
 
 # An empty list means the table moved or its wording changed, and a check that
 # silently holds nothing reads exactly like a check that passed.
@@ -223,6 +240,26 @@ for page in "${tracking[@]}"; do
     fi
 done
 log "check 7: upstream-tracking pages declare an audit basis ($n problems)"
+
+# --- 8. every page is in the site's nav and in its llms.txt -------------------
+# mkdocs.yml names each page twice: a nav entry ("  - Title: page.md") and an
+# llmstxt entry ("  - page.md: description"). Zensical does not check either
+# against the files, so this does, both ways: a page with no entry, and an
+# entry naming no page.
+n=0
+site_cfg="mkdocs.yml"
+mapfile -t PAGES < <(git ls-files --cached --others --exclude-standard 'docs/*.md' | sed 's#^docs/##' | grep -v / | sort -u)
+for page in "${PAGES[@]}"; do
+    grep -qE "^[[:space:]]*- [^:]+: ${page//./\.}[[:space:]]*$" "$site_cfg" \
+        || { note "NOT IN NAV    docs/$page has no nav entry in $site_cfg"; n=$((n + 1)); }
+    grep -qE "^[[:space:]]*- ${page//./\.}: " "$site_cfg" \
+        || { note "NOT IN LLMS   docs/$page has no llmstxt entry in $site_cfg"; n=$((n + 1)); }
+done
+while IFS= read -r named; do
+    [[ -e "docs/$named" ]] || { note "DEAD ENTRY    $site_cfg names $named, not in docs/"; n=$((n + 1)); }
+done < <(grep -oE '^[[:space:]]*- ([^:]+: )?[A-Za-z0-9_.-]+\.md(:|[[:space:]]*$)' "$site_cfg" \
+         | grep -oE '[A-Za-z0-9_.-]+\.md' | sort -u)
+log "check 8: every page is in the site nav and in llms.txt ($n problems)"
 
 if [[ "$fail" -ne 0 ]]; then
     log "DOCS GATE FAILED"

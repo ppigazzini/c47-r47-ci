@@ -44,5 +44,5 @@ repos:
         name: run-docs-lint.sh
         entry: bash scripts/test/run-docs-lint.sh
         language: system
-        files: '(\.md$|^scripts/test/.*-baseline\.txt$|^(AGENTS|CLAUDE)\.md$)'
+        files: '(\.md$|^scripts/test/.*-baseline\.txt$|^(AGENTS|CLAUDE)\.md$|^mkdocs\.yml$)'
         pass_filenames: false

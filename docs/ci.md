@@ -10,7 +10,7 @@ bash scripts/test/run-smoke.sh
 # log: ${HARNESS_WORK:-${RUNNER_TEMP:-/tmp}/c43-test-harness}/logs/smoke.log
 ```
 
-[scripts/test/README.md](../scripts/test/README.md) owns the per-script detail:
+[scripts/test/README.md](https://github.com/ppigazzini/c47-r47-ci/blob/main/scripts/test/README.md) owns the per-script detail:
 what each lane does, the lane contract for adding one, the tooling patches, and
 the environment overrides. This page is the map and the rules.
 
@@ -24,29 +24,32 @@ likely to catch the class of bug that change introduces.
 |---|---|---|
 | anything at all, as the floor | `make test` in the clone | the lane below |
 | a maths, register or conversion path | `run-leakscan.sh` | `run-testmem.sh` |
-| code that writes into a pool block (matrix, vector, string) | the pool canary **by hand** - [05-debugging.md](05-debugging.md) Section 5 | `run-leakscan.sh` |
+| code that writes into a pool block (matrix, vector, string) | the pool canary **by hand** - [debugging.md](debugging.md) Section 5 | `run-leakscan.sh` |
 | a parser, decoder, or anything reading a file or a program | `run-fuzz.sh` | `run-fuzz-equation.sh`, `run-fuzz-restore.sh` |
 | the grapher, the fonts or the blitter | `make test` - `graphs_cov.txt` and `nested_cov.txt` are the only corpus files that assert pixels | `run-coverage.sh` |
 | the keyboard, a softmenu or the display | `run-ui.sh` | a `t47` keyboard script by hand - `press` is scriptable headless, under `xvfb-run` like every front end |
-| a numeric kernel's locals, or anything that recurses | `run-stackprof.sh` | `run-nestcheck.sh` - [06-memory.md](06-memory.md) says why the simulator will not show you the failure |
-| anything sized against "how much memory is there" | `run-stackprof.sh` - it prints the limits matrix for every platform first | [06-memory.md](06-memory.md) Section 2; the simulator's pool is the **new** hardware's |
-| a lane script or a workflow in this repo | `run-docs-lint.sh` | the lane you touched, twice - see the negative-control rule in [AGENTS.md](../AGENTS.md) |
-| a tracked doc | `run-docs-lint.sh` | nothing; no gate reads a sentence |
+| a numeric kernel's locals, or anything that recurses | `run-stackprof.sh` | `run-nestcheck.sh` - [memory.md](memory.md) says why the simulator will not show you the failure |
+| anything sized against "how much memory is there" | `run-stackprof.sh` - it prints the limits matrix for every platform first | [memory.md](memory.md) Section 2; the simulator's pool is the **new** hardware's |
+| a lane script or a workflow in this repo | `run-docs-lint.sh` | the lane you touched, twice - see the negative-control rule in [AGENTS.md](https://github.com/ppigazzini/c47-r47-ci/blob/main/AGENTS.md) |
+| a tracked doc | `run-docs-lint.sh` | `uv run zensical build --strict` - the site build; no gate reads a sentence |
 | nothing here, but a lane went red | pin `UPSTREAM_COMMIT` and re-run | bisect upstream with that lane |
 
 Two detectors are **not lanes**: the pool canary (`tooling/poolguard/`) and the
 state-file mutation sweep (`tooling/statesweep/`). Both need a built clone and
-both are run by hand; [05-debugging.md](05-debugging.md) Sections 5 and 5.5 own
+both are run by hand; [debugging.md](debugging.md) Sections 5 and 5.5 own
 them. The canary is the only detector that sees an overrun inside the pool - the
 class ASan and Valgrind are structurally blind to - so a green CI run says
 nothing about that class. Nothing wires it into CI, and no reason is recorded.
 
 ## Workflow to script
 
-There are two families. The `test-*` workflows call a harness script; the
-`c43-*` and `desktop-*` workflows drive upstream's build directly - `make` in the
-CI and package workflows, `meson`/`ninja` for the sanitizer build and
-`make both` for the Valgrind job in the two analysis workflows.
+There are two families, and one workflow outside both. The `test-*` workflows
+call a harness script; the `c43-*` and `desktop-*` workflows drive upstream's
+build directly - `make` in the CI and package workflows, `meson`/`ninja` for the
+sanitizer build and `make both` for the Valgrind job in the two analysis
+workflows. `docs.yml` builds this repo's `docs/` into the documentation site and
+publishes it; it touches no upstream tree, and the one command it runs is the
+one a maintainer runs.
 
 | workflow | calls |
 |---|---|
@@ -66,6 +69,7 @@ CI and package workflows, `meson`/`ninja` for the sanitizer build and
 | - (script only, no workflow yet) | `run-docs-citations.sh`, `run-upstream-contract.sh` |
 | `test-nestcheck.yml` | `run-nestcheck.sh` |
 | `test-stackprof.yml` | `run-stackprof.sh` |
+| `docs.yml` | `uv sync --locked --only-group docs`, `uv run --no-sync zensical build --strict`, then the Pages deployment on `main` |
 | `c43-gcc-ci.yml` | `make test`, `make docs`, `make dist_*` (GCC) |
 | `c43-clang.yml` | `make test`, `make docs`, `make dist_*` (Clang 22) |
 | `c43-gcc-analysis.yml` | ASan+UBSan and Valgrind lanes, GCC |
@@ -83,7 +87,7 @@ Three triggers. Which one a lane gets follows from what can turn it red.
 
 | trigger | lanes | why |
 |---|---|---|
-| every push and pull request | docs | it reads this repo only and costs seconds - and its input is exactly the prose the path filter below drops |
+| every push and pull request | docs, docs site | they read this repo only and cost seconds - and their input is exactly the prose the path filter below drops. Only a push to `main` publishes the site |
 | a push or pull request touching `scripts/test/**` or `.github/workflows/**` | smoke, leakscan, testmem, ui, warnings, static analysis, the three fuzz lanes, the five frama-c gates, nestcheck, stackprof, `c43-gcc-ci.yml`, `c43-clang.yml` | a lane reads its script, its baseline and its tooling patch, and nothing else in this repo reaches it |
 | nightly, staggered, plus on demand | valgrind 02:00 UTC, `c43-clang-analysis.yml` 03:00, `c43-gcc-analysis.yml` 03:30, coverage 04:00 | the four heaviest. What turns them red is upstream drift, which arrives with no commit here |
 
@@ -134,7 +138,8 @@ submodules, xlsxio build, ccache, logging), all environment-overridable
 | Lane | Script | Baseline | Gate |
 |---|---|---|---|
 | smoke | `run-smoke.sh` | - | build surface present |
-| docs | `run-docs-lint.sh` | - | **hard** - links, paths, pinned counts, ASCII, `__DEV/` citations |
+| docs | `run-docs-lint.sh` | - | **hard** - links, paths, pinned counts, ASCII, `__DEV/` citations, audit stamps, every page in the site nav and `llms.txt` |
+| docs site | `.github/workflows/docs.yml` (no script) | - | **hard** - `zensical build --strict` fails on a link to a page or an anchor that does not exist; `main` is published to <https://ppigazzini.github.io/c47-r47-ci/>, with `/llms.txt` and `/llms-full.txt` |
 | leakscan | `run-leakscan.sh` | `leakscan-baseline.txt` (27) | **hard** |
 | testmem | `run-testmem.sh` | `testmem-baseline.txt` (23) | **hard** |
 | coverage | `run-coverage.sh` | `coverage-floors.txt` (5 sectors) | **hard in CI only** - see below |
@@ -158,11 +163,11 @@ submodules, xlsxio build, ccache, logging), all environment-overridable
 ### SKIP is exit 127, and the workflow has to translate it
 
 The five frama-c gates exit **127** when their optional toolchain is absent, and
-[10-writing.md](10-writing.md)'s "state the limit" rule applies: **exit 127 means
+[writing.md](writing.md)'s "state the limit" rule applies: **exit 127 means
 the gate did not run**, which is not the same as passing.
 
 `test-framac.yml` calls each gate through
-[`scripts/test/lib/skip127.sh`](../scripts/test/lib/skip127.sh), which translates
+[`scripts/test/lib/skip127.sh`](https://github.com/ppigazzini/c47-r47-ci/blob/main/scripts/test/lib/skip127.sh), which translates
 127 to success and **only** 127: every other non-zero status passes through.
 Called plainly, a documented skip surfaces as a red lane.
 
@@ -211,7 +216,7 @@ Nothing in this repo fixes that failure and nothing in this repo causes it. Wait
 for capacity and re-run.
 
 That is about whether a lane *ran*. What a lane's green run is *worth* is a
-different question, and [04-testing.md](04-testing.md) Section 8 maps every
+different question, and [testing.md](testing.md) Section 8 maps every
 check here onto what it actually compares against. Two entries in the table
 above are worth reading in that light: `run-docs-citations.sh` has no workflow,
 so nothing runs it on a push, and the report-only lanes surface findings that
@@ -231,10 +236,10 @@ documented as anything.
 
 | state | lanes | what it means |
 |---|---|---|
-| **hard gate** | smoke, docs, leakscan, testmem, valgrind, ui | fails the build on a finding, from the bare script |
+| **hard gate** | smoke, docs, docs site, leakscan, testmem, valgrind, ui | fails the build on a finding, from the bare script (the docs site from its one command) |
 | **gated in CI only** | coverage | the script reports; `test-coverage.yml` supplies the gate |
 | **report-only** | fuzz decode, fuzz equation, fuzz restore, warnings, static analysis, nestcheck, stackprof, docs citations | surfaces findings, never fails; a `*_GATE=1` knob turns each on |
-| **hard, or SKIP (127) without the toolchain** | the five frama-c gates | fails on a finding when frama-c (and, for WP, Z3) is present; [`scripts/test/lib/skip127.sh`](../scripts/test/lib/skip127.sh) turns a skip green in CI |
+| **hard, or SKIP (127) without the toolchain** | the five frama-c gates | fails on a finding when frama-c (and, for WP, Z3) is present; [`scripts/test/lib/skip127.sh`](https://github.com/ppigazzini/c47-r47-ci/blob/main/scripts/test/lib/skip127.sh) turns a skip green in CI |
 
 The first two states are deliberate and their reasons are written down: the
 valgrind default is on (`run-valgrind.sh:32`), and the coverage split is the
@@ -312,6 +317,6 @@ coverage job - every lane above exists only here.
 `leakscan CRASH item=1197`, `eq_cov.txt|IN: FARG=0 RX=REAL:"0"`), so
 counts drift without churning the gate. `UPDATE_BASELINE=1` **never overwrites**
 - it writes `<baseline>.new` and returns 0. Copy it over by hand, after reading
-it. The ratchet rule is in [05-debugging.md](05-debugging.md).
+it. The ratchet rule is in [debugging.md](debugging.md).
 
 ---

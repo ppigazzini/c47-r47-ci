@@ -28,14 +28,14 @@ draft against the list.
 
 Every entry names the file that defines it. **No entry carries a count**, even
 where the source has one: an item-space bound or a flag count is a number
-upstream moves, and [00-architecture.md](00-architecture.md) already owns the
+upstream moves, and [architecture.md](architecture.md) already owns the
 measured figures with the method for re-deriving them.
 
 **What this page does not cover.** It defines terms; it does not explain
 subsystems. For what the item table costs, see
-[00-architecture.md](00-architecture.md); for where a symbol lives, see
-[01-codebase.md](01-codebase.md); for what a detector does, see
-[05-debugging.md](05-debugging.md).
+[architecture.md](architecture.md); for where a symbol lives, see
+[codebase.md](codebase.md); for what a detector does, see
+[debugging.md](debugging.md).
 
 ## 1. The calculator's terms
 
@@ -58,10 +58,10 @@ do; grep the symbol if a citation misses.
 | **`I` and `J`** | the matrix index registers, inside the lettered block (`src/c47/defines.h:1412`) |
 | **flags** | two disjoint sets with separate APIs: user flags via `getFlag` and system flags via `getSystemFlag` (`src/c47/flags.h:29`). A number is meaningless without knowing which set it indexes |
 | **`real34` / `complex34` / longint** | the numeric payloads: `decQuad` (34 digits), a pair of those, and GMP's `mpz_t` (`src/c47/realType.h:13`, `src/c47/longIntegerType.h:23`). Their type tags are `dtReal34`, `dtComplex34`, `dtLongInteger` (`src/c47/typeDefinitions.h:212`) |
-| **HAL** | hardware abstraction layer: the adapters between the calculator core and a platform. [00-architecture.md](00-architecture.md) Section 5 owns what it does and does not cover |
+| **HAL** | hardware abstraction layer: the adapters between the calculator core and a platform. [architecture.md](architecture.md) Section 5 owns what it does and does not cover |
 | **DMCP, DMCP5** | SwissMicros' firmware platforms - DMCP for the DM42, DMCP5 for the newer board, selected by the `DMCPVERSION` Meson option (read at `meson.build:42` in the clone) |
 | **QSPI, `TO_QSPI`** | the DM42's external flash, and the attribute that places a const table there rather than in scarce internal memory (`src/c47/items.c:1911`) |
-| **the arena** | the firmware allocator's own heap, which every C47 `malloc` comes out of - including the one that creates the pool. A DMCP term by behaviour, not by name: nothing in c43 calls it this. [06-memory.md](06-memory.md) has its bounds per target |
+| **the arena** | the firmware allocator's own heap, which every C47 `malloc` comes out of - including the one that creates the pool. A DMCP term by behaviour, not by name: nothing in c43 calls it this. [memory.md](memory.md) has its bounds per target |
 | **`DMCP_PACKAGE`, a package** | one of four DM42 builds that trade functions for internal flash, selected by the Meson option of that name (`src/c47/defines.h:159`; the selection block runs to `:166`). Same memory model, different code built - so "the DM42's largest frame" is a per-package answer |
 | **`OLD_HW` / `NEW_HW`** | the macros that pick the hardware memory model (`src/c47-dmcp/meson.build`, `src/c47-dmcp5/meson.build`). A **host build defines neither**, and takes the `NEW_HW` values for the pool - which is why a simulator run cannot reproduce a DM42 memory limit |
 | **`.p47`, `.s47`, `.d47`** | the keystroke-program, saved-state and data file extensions (`src/c47/hal/io.h:20`, `:12`, `:15`) |
@@ -80,7 +80,7 @@ The set names them in one breath, and the source does not treat them alike:
   (`src/t47/dsl.c`).
 
 That asymmetry is why `make t47` alone gives you the R47-based binary - the
-target picks a *model* you did not ask for. [03-build.md](03-build.md) owns the
+target picks a *model* you did not ask for. [build.md](build.md) owns the
 fix (`make simc47 t47`).
 
 ## 2. This repository's terms
@@ -90,19 +90,19 @@ script wins.
 
 | term | what it is |
 |---|---|
-| **lane** | one CI job: a `scripts/test/run-*.sh` script that runs unchanged locally, with the workflow as a thin caller. [07-ci.md](07-ci.md) owns the catalogue |
+| **lane** | one CI job: a `scripts/test/run-*.sh` script that runs unchanged locally, with the workflow as a thin caller. [ci.md](ci.md) owns the catalogue |
 | **the corpus** | the regression `.txt` files the testSuite replays, plus the `*_cov.txt` extensions. **The fuzz lanes reuse the word** for a libFuzzer seed corpus, which is a different thing |
-| **driver** | one of the three ways to express a test - a testSuite `.txt` file, a `t47` DSL script, or an in-C `*Cov` function. [04-testing.md](04-testing.md) owns the ranking |
+| **driver** | one of the three ways to express a test - a testSuite `.txt` file, a `t47` DSL script, or an in-C `*Cov` function. [testing.md](testing.md) owns the ranking |
 | **baseline** | a checked-in file of accepted findings a lane diffs against: a new finding fails, a vanished one is reported as a likely fix (`scripts/test/run-leakscan.sh`) |
 | **ratchet** | a floor that rises with what it measures and is lowered only with the accepted regression written beside it. The coverage floors are one (`scripts/test/coverage-floors.txt`); the leak scanner's high-water bound is an unrelated second |
-| **high-water bound** | the leak scanner's running extreme - the least free memory and the most GMP ever seen - so only growth past the previous extreme is reported (`scripts/test/tooling/leakscan.patch`). Assigning it unconditionally is what invented the `toReal` finding; [10-writing.md](10-writing.md) tells that story |
-| **gate vs report-only** | whether a lane fails CI on a finding or merely publishes it. [07-ci.md](07-ci.md) owns which lanes are which, and says plainly that the reason for the report-only five is not recorded |
+| **high-water bound** | the leak scanner's running extreme - the least free memory and the most GMP ever seen - so only growth past the previous extreme is reported (`scripts/test/tooling/leakscan.patch`). Assigning it unconditionally is what invented the `toReal` finding; [writing.md](writing.md) tells that story |
+| **gate vs report-only** | whether a lane fails CI on a finding or merely publishes it. [ci.md](ci.md) owns which lanes are which, and says plainly that the reason for the report-only five is not recorded |
 | **sector** | a named group of source files coverage is aggregated over, so a floor can be set per subsystem (`scripts/test/coverage-floors.txt`). Sector percentages and the global floor use **different denominators** |
-| **false pass** | a run that produced *fewer* findings because it died early, so the baseline diff passes. Guarded by completion sentinels in the lane scripts. [05-debugging.md](05-debugging.md) owns the catalogue |
-| **negative control** | a run against the **unfixed** tree that must show the bug, proving the check can fail at all. A gate that has never fired is not a gate. **No script enforces this** - it is a discipline, stated in [AGENTS.md](../AGENTS.md) |
+| **false pass** | a run that produced *fewer* findings because it died early, so the baseline diff passes. Guarded by completion sentinels in the lane scripts. [debugging.md](debugging.md) owns the catalogue |
+| **negative control** | a run against the **unfixed** tree that must show the bug, proving the check can fail at all. A gate that has never fired is not a gate. **No script enforces this** - it is a discipline, stated in [AGENTS.md](https://github.com/ppigazzini/c47-r47-ci/blob/main/AGENTS.md) |
 | **the pool** | this set's name for the calculator's own heap. **It is not a c43 term**: the source calls it the free list and free memory regions, and allocates from it with `allocC47Blocks` (`src/c47/memory.c:76`). Do not grep the product for "pool" and conclude it is absent |
-| **the canary, `POOL_GUARD`** | a by-hand patch that writes a position-dependent value around each allocated block to catch an overrun *inside* the pool - the class ASan and Valgrind are structurally blind to. Not a lane. [05-debugging.md](05-debugging.md) Section 5 owns it |
-| **the MSP band** | this set's name for the gap between a DMCP target's initial MSP and the top of the firmware data below it. It is the **handler and boot** stack, not a program's: SVCall and PendSV write PSP, so thread mode runs on a task stack. Naming it "the C stack" is the mistake [06-memory.md](06-memory.md) Section 3 exists to prevent |
+| **the canary, `POOL_GUARD`** | a by-hand patch that writes a position-dependent value around each allocated block to catch an overrun *inside* the pool - the class ASan and Valgrind are structurally blind to. Not a lane. [debugging.md](debugging.md) Section 5 owns it |
+| **the MSP band** | this set's name for the gap between a DMCP target's initial MSP and the top of the firmware data below it. It is the **handler and boot** stack, not a program's: SVCall and PendSV write PSP, so thread mode runs on a task stack. Naming it "the C stack" is the mistake [memory.md](memory.md) Section 3 exists to prevent |
 | **task stack** | the stack a program actually runs on: `malloc`'d by the scheduler out of the firmware arena, so it competes with C47's pool and with every GMP long integer. Its size is not in the firmware image and is **not measured** - only its ceiling is |
 | **level** | one nested engine evaluation, and the unit stack cost is quoted in: the frames between re-entering `execProgram` and reaching the kernel. Multiply by the runtime nesting cap (`MAX_ENGINE_NESTING_DEPTH`, `src/c47/defines.h`, which bounds PLOT, INT and SOLVE together and differs per target), compare against the task-stack ceiling (`scripts/test/stackprof-baseline.txt`) |
 | **tail-call aware** | of a chain sum: a member whose only edge onward is a branch has run its epilogue first, so its frame is gone before the callee's exists and must not be charged. Charging it reads 24-32 B high per level on an optimised build, and nothing at all on the `-O0` simulator |
@@ -129,15 +129,15 @@ definition.
 | **register** | a lettered register, including the stack | a named variable, in a wholly separate ID space |
 | **corpus** | the testSuite regression files | a libFuzzer seed corpus |
 | **ratchet** | the coverage floors | the leak scanner's high-water bound |
-| **high-water** | the leak scanner's pool and GMP extremes, in this repo | the stack depth upstream's `tools/hwtest/stack-watermark` reads back off a painted marker, on the calculator ([06-memory.md](06-memory.md) Section 8.1). Different tree, different resource, and one of them is not a lane |
+| **high-water** | the leak scanner's pool and GMP extremes, in this repo | the stack depth upstream's `tools/hwtest/stack-watermark` reads back off a painted marker, on the calculator ([memory.md](memory.md) Section 8.1). Different tree, different resource, and one of them is not a lane |
 | **driver** | one of the three ways to write a test | `--keyscan`, the state-machine driver |
 | **guard** | the `POOL_GUARD` canary | the `build.guard` build directory, and ordinary "guarded by" prose |
 
 ## 4. The testing field's terms
 
 No file in either tree defines these; the literature in
-[08-references.md](08-references.md) does, and
-[04-testing.md](04-testing.md) Section 8 says which check here is which. They
+[references.md](references.md) does, and
+[testing.md](testing.md) Section 8 says which check here is which. They
 are worth learning as names rather than descriptions: each one is the handle for
 a known failure mode, and two of them describe checks that are worse than
 absent.
@@ -154,4 +154,4 @@ absent.
 | **mutation testing** | inject a defect, require the check to go red | the negative-control rule (rule 7.7) |
 | **lost test** | a test that exists and is in no suite the build runs | a corpus file named in no `testSuiteList.txt` entry |
 | **preprocessing seam** | a compile-time switch that makes the code under test differ from the code that ships | `TESTSUITE_BUILD`, and the 159-digit solver options the host defines and the firmware does not |
-| **fake** | a double with a working implementation and a shortcut; the test then measures the double | the simulator, whose memory model is not the DM42's ([06-memory.md](06-memory.md)) |
+| **fake** | a double with a working implementation and a shortcut; the test then measures the double | the simulator, whose memory model is not the DM42's ([memory.md](memory.md)) |

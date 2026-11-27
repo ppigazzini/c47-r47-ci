@@ -10,7 +10,7 @@
 # none.
 #
 # It checks text, not this repository's own doc pages. docs/ is governed by
-# docs/10-writing.md and is not sent upstream; a merge request body and the
+# docs/writing.md and is not sent upstream; a merge request body and the
 # commit messages on a c43 branch are.
 #
 # Usage:

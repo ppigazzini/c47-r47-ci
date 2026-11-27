@@ -23,12 +23,12 @@ restating them, so each fact has one source.
 
 | subject | owner |
 |---|---|
-| Physical architecture, the link graph, dependency metrics | [00-architecture.md](00-architecture.md) |
-| The build targets, Meson graph, packaging | [03-build.md](03-build.md) |
-| Writing and running tests | [04-testing.md](04-testing.md) |
-| Detectors and the false-pass catalogue | [05-debugging.md](05-debugging.md) |
+| Physical architecture, the link graph, dependency metrics | [architecture.md](architecture.md) |
+| The build targets, Meson graph, packaging | [build.md](build.md) |
+| Writing and running tests | [testing.md](testing.md) |
+| Detectors and the false-pass catalogue | [debugging.md](debugging.md) |
 
-Use [00-architecture.md](00-architecture.md) for anything about the dependency
+Use [architecture.md](architecture.md) for anything about the dependency
 graph, cycles, ACD/NCCD, the item table's structural cost, or the god header.
 Those numbers are not re-derived here; that page owns them. Counts move with
 upstream, so re-count against a live clone before quoting one rather than
@@ -85,21 +85,21 @@ Three consequences worth knowing before choosing a harness:
 - **The DMCP adapters are the small ones, and that is backwards.** The port is
   SwissMicros' own API, so on DM42 there is nothing to adapt - the SDK is the
   implementation. Every other target emulates the DM42 instead
-  ([00-architecture.md](00-architecture.md) s5.1).
+  ([architecture.md](architecture.md) s5.1).
 - **The testSuite links GTK even though it has no GUI.** The library defines GTK
   callbacks inside itself (`screen.c`), so every target that links the library
   links GTK. The testSuite's `hal/gui.c` is stubs and its `hal/lcd.c` renders to
-  a buffer; it is display-less, not GTK-less ([00-architecture.md](00-architecture.md) s5.4).
+  a buffer; it is display-less, not GTK-less ([architecture.md](architecture.md) s5.4).
 - **`t47` is the simulator binary, not a separate program.** `T47` is consumed at
   one place, `defines.h:570`, which `#undef`s the DM42/monitor/debug options. Its
   DSL lives in `src/t47/` and is linked into the simulator through `t47_dep`.
   `press` works in every front end, headless included; what still wants a
   display server is `gtk_init` (`c47-gtk.c:444`, called unconditionally), not
-  the keypress ([04-testing.md](04-testing.md) s3).
+  the keypress ([testing.md](testing.md) s3).
 
 Scale at the audit basis: 16359 commits; 532 `.c`/`.h` files under `src/`
 totalling 206561 lines; 232 `.c` in the library; 15 `meson.build` files. The corpus count
-is [04-testing.md](04-testing.md) s1.
+is [testing.md](testing.md) s1.
 
 ## 3. Repository map
 
@@ -127,7 +127,7 @@ Top level:
 
 `src` by area at the audit basis, `.c`/`.h` only. **Each row counts that directory
 alone, not its subdirectories** - so `src/c47-gtk` excludes `src/c47-gtk/hal`,
-which has its own row. [00-architecture.md](00-architecture.md) s2 counts recursively, which is
+which has its own row. [architecture.md](architecture.md) s2 counts recursively, which is
 why its figures for those directories are larger; the facts agree, the method
 differs.
 
@@ -159,7 +159,7 @@ differs.
 ```
 
 Three directory names do not describe their contents. This is called out in
-[00-architecture.md](00-architecture.md) s2 and repeated here only because it
+[architecture.md](architecture.md) s2 and repeated here only because it
 misleads navigation:
 
 - `core/` is `freeList.c` + `freeList.h`. An allocator, not a core.
@@ -226,7 +226,7 @@ concept and each has several files. Grouped by the concept they belong to:
 
 The four hottest files in the repository - `items.c`, `softmenus.c`,
 `defines.h`, `screen.c` - are all here, and the three `.c` among them are
-dispatch or presentation. See [00-architecture.md](00-architecture.md) s8 for the churn measurement.
+dispatch or presentation. See [architecture.md](architecture.md) s8 for the churn measurement.
 
 `src/index spreadsheet/` (note the space in the name) holds design sources,
 mostly as binary `.xlsx`: keyboard layouts, CONFIG defaults, unit conversions, item
@@ -254,7 +254,7 @@ check that code and spreadsheet still agree.
 
 ## 4. How a build is produced
 
-[03-build.md](03-build.md) owns the build and CI audit. This section
+[build.md](build.md) owns the build and CI audit. This section
 records only the mechanics needed to navigate the tree.
 
 The `Makefile` is the user-visible contract; meson and ninja are the machinery.
@@ -333,7 +333,7 @@ other files appear locally because `make sim` copies them out of the build dir
 `src/c47/meson.build:248` sets
 `c47_inc = include_directories('.', '../generated')`, so the source
 `src/generated/` is on the include path alongside the build-dir copies. A stale
-copy shadows a freshly generated header. [05-debugging.md](05-debugging.md) Section 12 records the
+copy shadows a freshly generated header. [debugging.md](debugging.md) Section 12 records the
 failure mode and the remedy.
 
 ## 5. The spine: one library, one header, one table
@@ -369,7 +369,7 @@ include it, and for most it is the only project header they include. Every
 translation unit therefore sees every declaration. The consequences - no
 encapsulation, no compiler-checkable layering, no unit-test isolation, and why
 the god header is load-bearing rather than merely untidy - are measured in
-[00-architecture.md](00-architecture.md) s3 and s9.
+[architecture.md](architecture.md) s3 and s9.
 
 **`indexOfItems[]` is the command set.** `item_t` (`typeDefinitions.h:620-632`)
 carries a function pointer, a parameter, a catalogue name, a softmenu name, a
@@ -378,7 +378,7 @@ TAM argument range and packed status bits. `LAST_ITEM` is 3536
 and the corpus all address commands by item number: `softmenus.c` never names a
 maths function, it names item numbers. This is the codebase's best structural
 idea, and because `func` is a function pointer it is also the edge that makes
-every file reachable from every other ([00-architecture.md](00-architecture.md) s4, s9.3).
+every file reachable from every other ([architecture.md](architecture.md) s4, s9.3).
 
 The `status` field packs six independent concerns into one `uint16_t`
 (`defines.h:1231-1287`): stack lift after execution (`SLS_*`), undo behaviour
@@ -460,7 +460,7 @@ item shows struck through (upstream `AGENTS.md` section 6; `OPTION_INFSUMS` in
 `fn*` in the calculator, so the generators can link the table's data without
 linking the implementations. The block is a sixth of the hottest file in the
 repository and exists purely to satisfy a linker.
-[00-architecture.md](00-architecture.md) s4.1 owns the count and explains why the function
+[architecture.md](architecture.md) s4.1 owns the count and explains why the function
 pointer in `item_t` makes it unavoidable.
 
 **`calcMode` is the input state machine.** One global selects who owns the
@@ -560,7 +560,7 @@ The RPN stack is the first four or eight lettered registers:
 Code that walks the stack must use `getStackTop()`, never `REGISTER_T`.
 
 I, J and K are the matrix index registers as well as user registers. That dual
-role is a real source of defects; [05-debugging.md](05-debugging.md) s3 records two bugs
+role is a real source of defects; [debugging.md](debugging.md) s3 records two bugs
 found there and the sentinel battery that finds them.
 
 **There are two register numberings, and they are not the same.** A program step
@@ -640,7 +640,7 @@ know:
   `getRegisterFullSizeInBlocks`, `registers.c:1294`, `:1363`). Corrupt one and the
   next free passes a wrong size to the allocator.
 - An over-long write inside the pool is invisible to ASan and valgrind, because
-  the pool is one `malloc`. That is why [05-debugging.md](05-debugging.md) s5 exists.
+  the pool is one `malloc`. That is why [debugging.md](debugging.md) s5 exists.
 
 **GMP does not use the pool.** `allocGmp` rounds to block size for accounting
 and then calls libc `malloc`; the `freeListAlloc` call is commented out
@@ -701,7 +701,7 @@ header on each use, and that is the contract, not an inefficiency.
 
 There is no state object. The calculator's state is the mutable globals
 declared in `c47.h` (361 `extern` declarations in total) and visible to all 231
-translation units - see [00-architecture.md](00-architecture.md) s3 for what that costs. What
+translation units - see [architecture.md](architecture.md) s3 for what that costs. What
 follows is where the state that matters actually lives.
 
 ### The value state
@@ -805,7 +805,7 @@ treat `NULL` as "stop", not as "step zero".
 and refuses two things: an opcode at or above `LAST_ITEM`, and a declared label
 name longer than `MAX_LABEL_NAME_LENGTH` (`defines.h:1319`). It does **not**
 check that a parameter byte lies inside its item's declared range - see
-[00-architecture.md](00-architecture.md), `tamMinMax`. A file is therefore
+[architecture.md](architecture.md), `tamMinMax`. A file is therefore
 trusted for parameter values in a way keyboard entry is not, which is the
 asymmetry to keep in mind when reading any handler that indexes with its
 parameter.
@@ -893,7 +893,7 @@ space: `Y_POSITION_OF_NIM_LINE` equals `Y_POSITION_OF_REGISTER_X_LINE`, and
 TI_SHOWNOTHING` (`screen.c:6346`).
 
 Two qualifications matter when reading the code, both measured in
-[00-architecture.md](00-architecture.md) s5 and s6:
+[architecture.md](architecture.md) s5 and s6:
 
 - The HAL contract is the DM42 vendor's API (`hal/lcd.h:26-28` names
   `lcd_fill_rect`, `lcd_refresh`, `LCD_write_line` "from dmcp.h"). On DMCP the
@@ -1093,7 +1093,7 @@ reaches the keyboard, TAM or PEM layers. It asserts the text the display code
 produces - the X line (`DSX`, `DLX`), a matrix editor cell (`MEC`), the printer
 stream (`PRX`) - but no pixel outside the plot files. `t47` enters at
 `reallyRunFunction` for `item` and `xeq`, and at the keyboard layer for `press`
-(`btnClicked`, `dsl.c:919`), headless included; [04-testing.md](04-testing.md)
+(`btnClicked`, `dsl.c:919`), headless included; [testing.md](testing.md)
 s3 covers the keyboard drivers.
 
 A user program enters at the same place. Programs are a raw byte array at the
@@ -1134,7 +1134,7 @@ so the fan-out returns. And the base services call upward: `flags.c` and
 `error.c` notify the UI directly, so the bottom of the graph reaches the top.
 
 The resulting dependency graph - one strongly connected component of 224 of 231
-link units - is measured in [00-architecture.md](00-architecture.md) s9, which also
+link units - is measured in [architecture.md](architecture.md) s9, which also
 sets out which edges close the cycle and what each would cost to cut. Read it
 before proposing any structural change - but note that its Sections 10 to 12 are
 assessment and an unadopted proposal, not an upstream plan.
@@ -1154,11 +1154,11 @@ time, not decoration:
 - `res/STATE/`, `res/DATA/` - saved state and data files.
 - `res/testPgms/testPgms.bin` - a tracked fixture the corpus needs; its absence,
   or a copy that lags the item table, fakes a dead program engine
-  ([04-testing.md](04-testing.md) s5).
+  ([testing.md](testing.md) s5).
 - `res/keymaps/`, `res/fonts/`, `res/offimg/`, `res/tone/`, `res/dmcp/`,
   `res/dmcp5/`, `res/combo/`.
 - `res/SCRIPTS/` - the t47 DSL's own reference, `cli_automation_examples.txt`.
-  Read it before writing a script ([04-testing.md](04-testing.md) Section 2).
+  Read it before writing a script ([testing.md](testing.md) Section 2).
 
 File formats and paths are declared in one place, `src/c47/hal/io.h`: `.s47`
 state in `STATE/` (`io.h:11-12`), `.d47` data in `DATA/` (`io.h:14-15`), `.p47`
@@ -1189,7 +1189,7 @@ paths (`io.h:51-67`) and one `ioFileOpen`/`Write`/`Read`/`Seek`/`Close` set
   bitmap. The corpus asserts the text `display.c` and `screen.c` produce for the
   X line, a stack line, a matrix editor cell and the printer stream; the status
   bar, the softmenus and every other pixel are verified by human inspection.
-  [04-testing.md](04-testing.md) s1 owns this.
+  [testing.md](testing.md) s1 owns this.
 - **Not verified here.** This page was read against the tree at its audit
   basis; no build was executed for it. The subsystem responsibilities in
   Section 9 are from directory contents and call sites, not from an exhaustive
@@ -1210,9 +1210,9 @@ paths (`io.h:51-67`) and one `ioFileOpen`/`Write`/`Read`/`Seek`/`Close` set
   `src/c47-dmcp5/meson.build`, `src/ttf2RasterFonts/ttf2RasterFonts.c`,
   `src/generateCatalogs/meson.build`, `src/testSuite/meson.build`,
   `src/t47/meson.build`, `dep/meson.build`, `subprojects/gmp-6.2.1.wrap`.
-- [00-architecture.md](00-architecture.md), for the physical architecture, at
+- [architecture.md](architecture.md), for the physical architecture, at
   its own audit basis.
-- [03-build.md](03-build.md), [05-debugging.md](05-debugging.md).
+- [build.md](build.md), [debugging.md](debugging.md).
 - Upstream `docs/appnotes/sources/AN0025_d47_File_Format/` holds the
   first-party spec for the `.d47` record layout, the `NAMED_FLAGS` section
   included; its filenames carry dates, so list the directory rather than citing

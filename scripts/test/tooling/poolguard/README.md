@@ -1,6 +1,6 @@
 # pool-guard.patch - the POOL_GUARD canary, ready to apply
 
-[docs/05-debugging.md](../../../../docs/05-debugging.md) Section 5 owns the
+[docs/debugging.md](../../../../docs/debugging.md) Section 5 owns the
 technique and the two rules that make it work; this is that instrumentation
 written out, so nobody has to rebuild it from the prose again.
 
@@ -29,7 +29,7 @@ What it adds, all under `#if defined(POOL_GUARD)`:
   and `poolGuardResetRegistry()` called from `doFnReset`, without which the
   sweep reports the reset itself as ~30 overruns of tiny regions.
 
-Read the two baselines in 05-debugging Section 5.3 before believing a sweep
+Read the two baselines in docs/debugging.md Section 5.3 before believing a sweep
 count: a corpus run ends on 30 sweep-time violations that are a property of the
 tree, not of any one change.
 

@@ -6,12 +6,12 @@ A measured architecture analysis of the upstream C47 calculator application:
 what shape the code is in, why, and what that costs anyone changing it.
 
 Read this before proposing any structural change. Read
-[01-codebase.md](01-codebase.md) instead if you only need to find your way around
+[codebase.md](codebase.md) instead if you only need to find your way around
 the tree.
 
 ## What this page does not cover
 
-This page and [01-codebase.md](01-codebase.md) both describe the god header, the
+This page and [codebase.md](codebase.md) both describe the god header, the
 item table and the HAL, and they are not saying the same thing about them: this
 page owns what those structures **cost**, 01 owns what they **are** and where
 they live. The build divides the same way: 03 owns how to run it, s7 owns what
@@ -20,12 +20,12 @@ re-derived here.
 
 | subject | owner |
 |---|---|
-| where a thing lives, the register file, the memory model, control flow | [01-codebase.md](01-codebase.md) |
-| the `make` targets, the Meson graph, the generators, packaging | [03-build.md](03-build.md) |
-| the corpus, the drivers, how to write a test | [04-testing.md](04-testing.md) |
-| the detectors and the false-pass catalogue | [05-debugging.md](05-debugging.md) |
-| the lanes, the baselines, what CI gates | [07-ci.md](07-ci.md) |
-| what a term means | [09-glossary.md](09-glossary.md) |
+| where a thing lives, the register file, the memory model, control flow | [codebase.md](codebase.md) |
+| the `make` targets, the Meson graph, the generators, packaging | [build.md](build.md) |
+| the corpus, the drivers, how to write a test | [testing.md](testing.md) |
+| the detectors and the false-pass catalogue | [debugging.md](debugging.md) |
+| the lanes, the baselines, what CI gates | [ci.md](ci.md) |
+| what a term means | [glossary.md](glossary.md) |
 
 Subject: `https://gitlab.com/rpncalculators/c43.git` (the repository keeps the
 older `c43` name; the application it builds is C47). The audit basis above is
@@ -77,7 +77,7 @@ grep -rho '\bPC_BUILD\b' src/c47 --include=*.c --include=*.h | wc -l
 
 The `nm` link-graph metrics in Section 9 and Annex A need a full object build.
 The edge count, the SCC size and CCD/ACD/NCCD are re-derived at the audit basis
-with [`tooling/linkgraph.py`](../scripts/test/tooling/linkgraph.py). The per-file
+with [`tooling/linkgraph.py`](https://github.com/ppigazzini/c47-r47-ci/blob/main/scripts/test/tooling/linkgraph.py). The per-file
 degree tables in s9.3 are not, and are older: they count function edges only,
 where `linkgraph.py` counts every symbol edge including a read of a global, so
 the two are not the same graph and the tool does not reproduce them. Re-run the
@@ -252,8 +252,8 @@ number-entry lexer; an embedded Tcl automation DSL; and text serialization
 formats - alongside a portfolio of numeric engines**, all sharing a 96 KiB-RAM
 embedded target. The full module inventory, with each engine named by its
 canonical domain term and mapped to the literature that studies it, is
-[02-modules.md](02-modules.md); the curated references themselves live in
-[08-references.md](08-references.md).
+[modules.md](modules.md); the curated references themselves live in
+[references.md](references.md).
 
 Two consequences belong here, with the dependency evidence:
 
@@ -263,13 +263,13 @@ Two consequences belong here, with the dependency evidence:
   `NEW_HW`, 4 on a host build), and `PLOT_NESTING_ALLOWED` refuses any engine
   inside a plot on `OLD_HW`. Recursion through the engines is therefore *user
   input*, and the C-stack discipline in
-  [08-references.md](08-references.md) ("Recursion guards on an embedded C
+  [references.md](references.md) ("Recursion guards on an embedded C
   stack") is load-bearing, not theoretical.
 - **Every engine shares one arena.** Programs, registers, matrices, subroutine
   frames and menus all live in the single `ram` pool of Section 3's global
   state, which is why an overrun in any one engine can surface as corruption
   in another (the pool-overrun blindness catalogued in
-  [05-debugging.md](05-debugging.md)).
+  [debugging.md](debugging.md)).
 
 ## 3. The god header and the global state
 
@@ -354,7 +354,7 @@ supplier - the parameter byte in a program step - is read by `_executeOp`'s own
 enforces the maximum only. That is a **gap, not a design**: a step reaching a
 command below its declared minimum is exactly what an imported `.p47` can carry,
 because the loader's screening pass checks opcodes and label names and no
-parameter range (see [01-codebase.md](01-codebase.md) Section 7). 24 rows
+parameter range (see [codebase.md](codebase.md) Section 7). 24 rows
 declare a minimum above zero; `KEY` is the one whose handler indexes an array
 with it.
 
@@ -517,8 +517,8 @@ load-bearing.
 
 ## 7. The build system: one tree, several calculators
 
-[03-build.md](03-build.md) owns the targets and how to run them, and
-[01-codebase.md](01-codebase.md) Section 4 owns the generator DAG. What is here
+[build.md](build.md) owns the targets and how to run them, and
+[codebase.md](codebase.md) Section 4 owns the generator DAG. What is here
 is what the build's shape costs: **the tree does not build one program**, the
 switch choosing which program it builds is nested inside the switch choosing the
 platform, and the generated code is shared across both.
@@ -553,7 +553,7 @@ Two readings of that table. **The reductions belong to the old DM42 alone**: the
 DMCP5 targets take the full profile less `OPTION_SAMPLEPGMS`, so "DM42" and
 "DM42n" are not one configuration and a package number does not describe either
 of them. And **the corpus's option set is the simulator's**, macro for macro -
-the seam [04-testing.md](04-testing.md) Section 8 scores as negative evidence
+the seam [testing.md](testing.md) Section 8 scores as negative evidence
 for the DM42.
 
 ### 7.2 The feature profile is nested inside the platform
@@ -573,7 +573,7 @@ Run the same comparison across two DMCP packages and it reports differences, so
 it can see one.
 
 Every binary this harness can run - `c47`, `r47`, `t47`, the testSuite, every
-lane in [07-ci.md](07-ci.md) - therefore carries the profile with the most code
+lane in [ci.md](ci.md) - therefore carries the profile with the most code
 in it, and no shipping DM42 profile has a behavioural test. Upstream's
 `tools/pgemu` runs a built `.pgm` (DM42) or `.pg5` (DMCP5) image under an
 emulated Cortex-M on the host, so a package image can execute off the
@@ -670,7 +670,7 @@ for e in json.load(open("build.dmcp.p1/compile_commands.json")):
 
 **The corpus is data-driven and this is a genuine strength.** `src/testSuite` is
 379 files: **370 `.txt`** (the corpus and `testSuiteList.txt`), 6 `.c`, a `.py`,
-a header, a `meson.build`; [04-testing.md](04-testing.md) owns the count. Tests
+a header, a `meson.build`; [testing.md](testing.md) owns the count. Tests
 are declarative:
 
 ```
@@ -690,7 +690,7 @@ build and release the manual and the application notes. Every target but
 `dist_dmcpr47`, and not every configuration: the `dmcp` job runs `make
 dist_dmcp`, which is `DMCP_PACKAGE=4` (s7.1). Upstream CI builds packages 1 to 3
 in no job; this repo's stackprof lane builds them to profile stacks
-([07-ci.md](07-ci.md)), and nothing runs a behavioural test against any of
+([ci.md](ci.md)), and nothing runs a behavioural test against any of
 them.
 
 **The corpus asserts pixels in two files and display text in nine.**
@@ -1185,7 +1185,7 @@ Target structure, once the graph permits it -- `#include` points DOWN only:
       testsuite/    main + port adapters + the corpus runner
     tools/          generateConstants generateCatalogs generateTestPgms
                     ttf2RasterFonts        (unchanged: already correct)
-  tests/            the .txt corpus (data, not source; 04-testing owns the count)
+  tests/            the .txt corpus (data, not source; testing owns the count)
   design/           the spreadsheets, converted to CSV/TSV so provenance is
                     diffable and CI stops building xlsxio
 ```
@@ -1235,7 +1235,7 @@ Two rules for reading them:
 | **the meson build dir** | the authoritative object list -- never guess it | the target's `.p` directory, `build.sim/src/c47-gtk/c47.p/`. **Do not glob it with `*.o`:** meson names a library object after its relative path, so all 231 from `src/c47` begin `.._c47_` and a shell glob skips them as dotfiles - `*.o` matches 11 of 250. Use `find <dir> -name '*.o'`. |
 | **clang analyzer** | AST call graph per TU; validates one file precisely | `clang -Xclang -analyze -Xclang -analyzer-checker=debug.DumpCallGraph -Isrc/c47 -Isrc/c47/hal -Idep/decNumberICU -Isrc/generated $(pkg-config --cflags gtk+-3.0) -DPC_BUILD=1 -DLINUX=1 -DOS64BIT=1 <file.c>` |
 | **Tarjan SCC** | cycles in any graph above | ~30 lines; it is the whole diagnosis |
-| [`tooling/linkgraph.py`](../scripts/test/tooling/linkgraph.py) | all of the above in one run: edges, SCCs, CCD/ACD/NCCD, the files outside the cycle, and s12's dispatch-split effect | `make simc47` first, then `python3 scripts/test/tooling/linkgraph.py <clone>/build.sim/src/c47-gtk/c47.p`. It encodes both traps: the dotfile glob, and the `.._c47_` vertex set |
+| [`tooling/linkgraph.py`](https://github.com/ppigazzini/c47-r47-ci/blob/main/scripts/test/tooling/linkgraph.py) | all of the above in one run: edges, SCCs, CCD/ACD/NCCD, the files outside the cycle, and s12's dispatch-split effect | `make simc47` first, then `python3 scripts/test/tooling/linkgraph.py <clone>/build.sim/src/c47-gtk/c47.p`. It encodes both traps: the dotfile glob, and the `.._c47_` vertex set |
 | **`gcc -E -dM`** | **the option set a configuration actually compiles. The only honest way to compare two packages** | `echo '#include "defines.h"' \| gcc -E -dM -Isrc/c47 -DPC_BUILD -DLINUX -DOS64BIT -x c -`, then `grep '^#define OPTION_' \| sort`. Swap in `-DDMCP_BUILD -DOS32BIT -DDMCP_PACKAGE=<n>` for a package, add `-DNEW_HW` for DMCP5 |
 | **`compile_commands.json`** | which compiler and which `-D`s a translation unit really got, and the `-I` order | meson writes it into every build dir; a `native: true` generator and the cross TU beside it appear as separate entries (s7.4) |
 | **`git log --since --name-only`** | churn | exclude sweep commits (>100 files) |

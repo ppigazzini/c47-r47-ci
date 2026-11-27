@@ -64,8 +64,9 @@ to reproduce a CI coverage failure.
   (`tooling/framac/m4/`). Each exits 127 (SKIP) without frama-c.
 - `run-docs-lint.sh` - the docs rot gate: dead links and section references,
   dead paths, stale pinned baseline counts, non-ASCII bytes, `__DEV/`
-  citations, the `AGENTS.md`/`CLAUDE.md` contract, and the audit basis of every
-  upstream-tracking page. Needs no clone; [docs/10-writing.md](../../docs/10-writing.md)
+  citations, the `AGENTS.md`/`CLAUDE.md` contract, the audit basis of every
+  upstream-tracking page, and a page `mkdocs.yml` leaves out of the site's nav
+  or its `llms.txt`. Needs no clone; [docs/writing.md](../../docs/writing.md)
   lists the checks.
 - `run-docs-citations.sh` - resolves the backticked `name.c:N` / `name.h:N`
   citations in `docs/` against a live clone; report-only (`CITATIONS_GATE=1` to
@@ -114,7 +115,7 @@ to reproduce a CI coverage failure.
   evaluation costs against the memory that platform has for it: on the DM42, the
   24,568 bytes of malloc arena left once C47's pool is taken, which is this repo's
   reading of where a program's stack lives (upstream's `tools/pgemu` reads the
-  8,104 B below the MSP instead; [docs/06-memory.md](../../docs/06-memory.md)
+  8,104 B below the MSP instead; [docs/memory.md](../../docs/memory.md)
   Section 3) - against the host thread's 8 MiB. It
   also prints the compile-time limits matrix, where the load-bearing line is that
   **the simulator carries the new hardware's pool**, so a DM42 pool failure is not
@@ -152,11 +153,11 @@ to reproduce a CI coverage failure.
   boot** stack, because SVCall/PendSV write PSP and a program therefore runs on a
   scheduler task stack out of the arena. Upstream's `tools/pgemu` reads the same
   image the other way, as an 8,104 B program stack below the MSP; the two
-  readings disagree, and [docs/06-memory.md](../../docs/06-memory.md) Section 3
+  readings disagree, and [docs/memory.md](../../docs/memory.md) Section 3
   sets them side by side.
   Manual, not a lane - it needs a
   vendor image CI should not fetch. Re-run it when SwissMicros ships firmware;
-  the constants in `run-stackprof.sh` and `docs/06-memory.md` are its output.
+  the constants in `run-stackprof.sh` and `docs/memory.md` are its output.
 - `tooling/leakscan.patch` - the leak-scanner tooling (`--leakscan`, `--keyscan`,
   `--testmem`), applied by the leak, memory and coverage lanes. It is maintained
   here as a patch against upstream master; the `test/ram-pool-leak-scanner`
@@ -181,16 +182,16 @@ to reproduce a CI coverage failure.
   program repro without hand-counting bytes.
 - `tooling/linkgraph.py` - the c47 link graph from a built simulator's objects:
   SCCs, CCD/ACD/NCCD and the dispatch-split effect, the method
-  [docs/00-architecture.md](../../docs/00-architecture.md) Annex A states.
+  [docs/architecture.md](../../docs/architecture.md) Annex A states.
 - `tooling/numeric-vectors.py` - writes the differential test vectors the corpus
-  checks against mpmath ([docs/04-testing.md](../../docs/04-testing.md) Section 6.7).
+  checks against mpmath ([docs/testing.md](../../docs/testing.md) Section 6.7).
 - `tooling/poolguard/`, `tooling/statesweep/` - the pool canary patch and the
   state-file mutation sweep; manual, not lanes, each with its own README.
 - `tooling/lsan-analysis.supp` - LeakSanitizer suppressions the two
   `c43-*-analysis.yml` workflows use.
 - `tooling/asan-decfinalize.patch` - the ASan exclusion for decNumber's
   `decFinalize` that the two `c43-*-analysis.yml` workflows apply before their
-  ASan build; [docs/05-debugging.md](../../docs/05-debugging.md) Section 11
+  ASan build; [docs/debugging.md](../../docs/debugging.md) Section 11
   says what it hides.
 - `coverage-floors.txt` - the per-sector floors `run-coverage.sh` gates on when
   `SECTOR_GATE=1`; edited by hand.
@@ -228,7 +229,7 @@ scaffolding.
 Two rules the config encodes, both because the default fought this repo:
 
 - **`line-length = 170`, not ruff's 88.** Upstream `AGENTS.md` section 8.2 sets
-  the comment fill at 160 to 170, and [docs/10-writing.md](../../docs/10-writing.md)
+  the comment fill at 160 to 170, and [docs/writing.md](../../docs/writing.md)
   applies it here. A narrower setting does not just
   warn, it makes `ruff format` break correct code into worse shapes.
 - **`end-of-file-fixer` and `trailing-whitespace` skip every file whose bytes are
