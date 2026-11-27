@@ -458,6 +458,18 @@ def load_stack_usage(build_dir: Path) -> tuple[dict[str, set[int]], set[str]]:
     return sizes, dynamic
 
 
+def print_bodies(dis_path: Path, names: set[str], limit: int = 80) -> None:
+    """Print each named function's disassembly, up to `limit` lines, to stderr."""
+    printing = 0
+    for line in dis_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        symbol = SYMBOL_RE.match(line)
+        if symbol:
+            printing = limit if symbol.group(2) in names else 0
+        if printing and line:
+            print(f"    | {line}", file=sys.stderr)
+            printing -= 1
+
+
 def self_check(program: Program, build_dir: Path) -> tuple[int, list[tuple[str, int, int]], list[tuple[str, int, int]]]:
     """Compare extracted frames against GCC's own numbers, splitting the two directions of disagreement.
 
@@ -652,6 +664,8 @@ def main() -> int:
             )
             for name, expected, got in under[:20]:
                 print(f"    {name}: gcc {expected} B, extracted {got} B", file=sys.stderr)
+            # The instructions behind the first disagreements, so a red run names the stack idiom the extractor did not read.
+            print_bodies(dis_path, {name for name, _, _ in under[:3]})
             status = 2
         else:
             exact = compared - len(over)
