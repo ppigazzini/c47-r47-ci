@@ -382,7 +382,7 @@ in `src/c47-gtk/meson.build`, and an LTO build writes no per-translation-unit
 `.su` file, so its twin puts `-fno-lto` last in `c_args`. The reported numbers
 come from the shipped flags.
 
-Two extraction details the calibration pinned down, both platform-specific:
+Three extraction details the calibration pinned down, all platform-specific:
 
 - On x86-64 `gcc -fstack-usage` **includes the 8-byte return address** the
   `call` pushed; on Thumb the return address is in `lr` and costs only when the
@@ -392,6 +392,15 @@ Two extraction details the calibration pinned down, both platform-specific:
   `lea -0x7000(%rsp),%r11`, then a loop subtracting one page at a time. The `lea`
   carries the whole allocation; summing the loop body's single `sub` instruction
   reads a 30 KB frame as 4 KB.
+- A frame holding a local aligned past 16 bytes on x86-64 is **realigned**:
+  `and $0xffffffffffffffe0,%rsp` lowers `%rsp` to a multiple of 32. GCC charges
+  the worst case, the residue `%rsp` has modulo 16 at that point plus the
+  alignment less 16, and the profiler charges the same; counting only `push` and
+  `sub` reads the frame short by that much. Whether a frame is realigned can
+  differ between hosts: at upstream `d17dd205c` the GitHub `ubuntu-26.04` runner
+  realigns `hostEventOf` (`src/c47-gtk/hal/keys.c`) to 32 bytes, and a local
+  build with the same gcc, Meson, GTK, flags and source does not. Why is
+  unexplained.
 
 To profile something the lane does not cover, run the tool directly:
 

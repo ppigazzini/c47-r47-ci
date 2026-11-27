@@ -87,6 +87,7 @@ class Isa:
     vpush_width: int = 0
     probe_lea: Pattern[str] | None = None
     page: int = 0
+    sp_align: Pattern[str] | None = None
 
 
 THUMB = Isa(
@@ -137,6 +138,8 @@ X86_64 = Isa(
     probe_lea=re.compile(r"\tlea\s+-0x([0-9a-f]+)\(%rsp\),%[a-z0-9]+"),
     page=0x1000,
     return_address=8,
+    # A frame with a local aligned past 16 bytes is realigned: `and $0xffffffffffffffe0,%rsp` lowers %rsp to the next multiple of 32.
+    sp_align=re.compile(r"\tand\s+\$0x([0-9a-f]+),%rsp"),
 )
 
 ISAS = {isa.name: isa for isa in (THUMB, X86_64)}
@@ -273,6 +276,15 @@ def load_disassembly(path: Path, follow_literals: bool = True, isa: Isa | None =
             vpush = isa.vpush.search(line)
             if vpush:
                 current.frame += isa.vpush_width * expand_reglist(vpush.group(1))
+                continue
+        if isa.sp_align:
+            align = isa.sp_align.search(line)
+            if align:
+                # The stack is 16-byte aligned at every call, so what the function has pushed and allocated so far fixes %rsp modulo 16. The
+                # realignment lowers it by that residue plus up to alignment - 16 more, the worst case gcc -fstack-usage charges.
+                alignment = (1 << 64) - int(align.group(1), 16)
+                residue = -current.frame % min(alignment, 16)
+                current.frame += residue + max(alignment - 16, 0)
                 continue
         adjust = isa.sp_adjust.search(line)
         if adjust:
