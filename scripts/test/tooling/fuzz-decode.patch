@@ -1,9 +1,9 @@
 diff --git a/meson_options.txt b/meson_options.txt
-index 3539acf54..0cffcc994 100644
+index 6389caf9f..9d29d3d70 100644
 --- a/meson_options.txt
 +++ b/meson_options.txt
-@@ -10,6 +10,12 @@ option('RASPBERRY',
-   description : 'Set if running on a RaspberryPi for a better layout'
+@@ -16,6 +16,12 @@ option('RPI_LCD_ONLY',
+   description : 'Set if running on a RaspberryPi and no onscreen keyboard is wanted'
  )
  
 +option('fuzz_decode',
@@ -114,10 +114,10 @@ index 000000000..b4c686f37
 +  return 0;
 +}
 diff --git a/src/testSuite/meson.build b/src/testSuite/meson.build
-index 800927839..88d13dc7c 100644
+index ef8e7f860..433065c2c 100644
 --- a/src/testSuite/meson.build
 +++ b/src/testSuite/meson.build
-@@ -22,3 +22,30 @@ test(
+@@ -23,3 +23,31 @@ test(
    workdir : meson.project_source_root(),
    timeout : 800
  )
@@ -133,6 +133,7 @@ index 800927839..88d13dc7c 100644
 +    'hal/gui.c',
 +    'hal/lcd.c',
 +    'hal/io.c',
++    'hal/keys.c',
 +    'hal/print_ir.c')
 +
 +  fuzzDecode = executable('fuzzDecode',

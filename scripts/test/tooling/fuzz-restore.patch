@@ -1,8 +1,8 @@
 diff --git a/meson_options.txt b/meson_options.txt
-index 3539acf54..e01daf1e4 100644
+index 6389caf9f..549ceb48c 100644
 --- a/meson_options.txt
 +++ b/meson_options.txt
-@@ -33,3 +33,9 @@ option('mem',
+@@ -39,3 +39,9 @@ option('mem',
    value       : false,
    description : 'Mem=1 diagnostic build: disable -flto so per-feature FLASH/QSPI sizes are real (not masked by LTO). Bigger binary, may not fit - measurement only.'
  )
@@ -135,10 +135,10 @@ index 000000000..15bcafd19
 +  return 0;
 +}
 diff --git a/src/testSuite/meson.build b/src/testSuite/meson.build
-index 800927839..182d461c0 100644
+index ef8e7f860..01e1f135d 100644
 --- a/src/testSuite/meson.build
 +++ b/src/testSuite/meson.build
-@@ -22,3 +22,36 @@ test(
+@@ -23,3 +23,37 @@ test(
    workdir : meson.project_source_root(),
    timeout : 800
  )
@@ -153,6 +153,7 @@ index 800927839..182d461c0 100644
 +    'hal/gui.c',
 +    'hal/lcd.c',
 +    'hal/io.c',
++    'hal/keys.c',
 +    'hal/print_ir.c')
 +
 +  fuzzRestore = executable('fuzzRestore',
